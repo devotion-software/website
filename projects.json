@@ -1,0 +1,36 @@
+{
+  "projects": [
+    {
+      "name": "Rowmance",
+      "highlight": "Row",
+      "description": "DB Client",
+      "url": "#",
+      "tags": ["Developer tools"],
+      "image": ""
+    },
+    {
+      "name": "Commitment",
+      "highlight": "Commit",
+      "description": "Git GUI",
+      "url": "#",
+      "tags": ["Developer tools"],
+      "image": ""
+    },
+    {
+      "name": "Cameraderie",
+      "highlight": "Camera",
+      "description": "Photo sharing in groups",
+      "url": "#",
+      "tags": ["Social"],
+      "image": ""
+    },
+    {
+      "name": "Duet",
+      "highlight": "Due",
+      "description": "Quick multi project todo tracker",
+      "url": "#",
+      "tags": ["Productivity"],
+      "image": ""
+    }
+  ]
+}

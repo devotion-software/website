@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<!--
+  Site options (attributes on <html>):
+    data-glow     on | off                  accent glow that follows the cursor
+    data-preview  on | off                  floating preview when hovering projects
+  Theme and accent are chosen by the visitor and remembered in localStorage.
+-->
+<html lang="en" data-glow="off" data-preview="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Devotion Software</title>
+  <meta name="description" content="Devotion Software builds small, focused tools that make you fall in love with your work.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script>
+    // Apply saved theme/accent before first paint to avoid a flash.
+    (function () {
+      var root = document.documentElement;
+      var theme = localStorage.getItem('ds-theme') ||
+        (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      root.dataset.theme = theme;
+      var accent = localStorage.getItem('ds-accent');
+      if (accent) root.style.setProperty('--color-accent', accent);
+    })();
+  </script>
+  <script src="main.js" defer></script>
+</head>
+<body>
+
+  <div class="bg" aria-hidden="true">
+    <div class="shape ring ring-1 parallax"></div>
+    <div class="shape ring ring-2 parallax"></div>
+    <div class="shape blob-1 parallax"></div>
+    <div class="shape blob-2 parallax"></div>
+    <div class="shape blob-3 parallax"></div>
+    <div class="shape blob-4 parallax"></div>
+    <div class="glow"></div>
+  </div>
+
+  <header class="site-header">
+    <div class="site-header__bar glass glass-strong">
+      <a href="#top" class="brand">
+        <span class="brand__dot"></span>
+        <span><span class="hi">Dev</span>otion Software</span>
+      </a>
+      <nav class="nav" aria-label="Main">
+        <a href="#projects">Projects</a>
+        <a href="#about">About</a>
+        <a href="#contact">Contact</a>
+      </nav>
+      <label class="accent-picker" title="Accent colour">
+        <span class="accent-picker__swatch"></span>
+        <span data-accent-label>#ec3013</span>
+        <input type="color" value="#ec3013" aria-label="Accent colour" data-accent-input>
+      </label>
+      <button type="button" class="btn btn-ghost btn-icon" data-theme-toggle aria-label="Switch to dark theme" title="Switch to dark theme">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="top">
+
+    <section class="hero">
+      <div class="panel">
+        <h1>Good software can make you fall in love with your work.</h1>
+        <p class="hero__sub">That's why we love what we do.</p>
+        <div class="hero__actions">
+          <a href="#projects" class="btn btn-primary btn-split">
+            <span>See the projects</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+          </a>
+          <a href="#contact" class="btn btn-ghost">Get in touch</a>
+        </div>
+      </div>
+    </section>
+
+    <section id="projects" class="section">
+      <div class="projects__bar glass glass-strong">
+        <h2>Projects <span class="projects__count" data-count></span></h2>
+        <div class="filters" role="group" aria-label="Filter projects" data-filters></div>
+      </div>
+      <div class="grid" data-grid aria-live="polite">
+        <p class="grid__status">Loading projects…</p>
+      </div>
+    </section>
+
+    <section id="about" class="section">
+      <div class="panel about">
+        <div>
+          <p class="eyebrow">About</p>
+          <h2>How we work</h2>
+        </div>
+        <ol class="approach">
+          <li>
+            <span class="approach__num">01</span>
+            <div>
+              <h3>Small by design</h3>
+              <p>Each product does one job well. We would rather ship four focused tools than one that tries to do everything.</p>
+            </div>
+          </li>
+          <li>
+            <span class="approach__num">02</span>
+            <div>
+              <h3>Used every day</h3>
+              <p>We build the tools we want for our own work, and we use them daily. If something gets in the way, it gets fixed.</p>
+            </div>
+          </li>
+          <li>
+            <span class="approach__num">03</span>
+            <div>
+              <h3>Looked after</h3>
+              <p>Shipping is the start. Updates keep coming long after launch.</p>
+            </div>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <section id="contact" class="contact">
+      <div class="contact__inner">
+        <div>
+          <h2>Have something worth building?</h2>
+          <a class="contact__email" href="mailto:hello@devotionsoftware.com" data-email>hello@devotionsoftware.com</a>
+        </div>
+        <form class="contact-form glass" data-contact>
+          <div class="contact-form__fields">
+            <div class="field">
+              <label for="cf-name">Name</label>
+              <input id="cf-name" name="name" class="input" required autocomplete="name">
+            </div>
+            <div class="field">
+              <label for="cf-email">Email</label>
+              <input id="cf-email" name="email" type="email" class="input" required autocomplete="email">
+            </div>
+            <div class="field">
+              <label for="cf-msg">Message</label>
+              <textarea id="cf-msg" name="message" class="input" rows="5" required></textarea>
+            </div>
+            <button type="submit" class="btn btn-primary btn-split">
+              <span>Send message</span>
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+            </button>
+          </div>
+          <div class="contact-form__thanks" role="status">
+            <h3>Thanks, <span data-sent-name>there</span>.</h3>
+            <p>Your email app should have opened with the message ready to send.</p>
+            <button type="button" class="btn btn-ghost" data-reset>Write another</button>
+          </div>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <div class="preview glass glass-strong" aria-hidden="true" data-preview-card>
+    <div class="preview__media"></div>
+    <div class="preview__body">
+      <strong></strong>
+      <span></span>
+    </div>
+  </div>
+
+  <template id="card-template">
+    <a class="card glass" target="_blank" rel="noopener">
+      <div class="card__meta">
+        <span class="card__num"></span>
+        <span class="card__tags"></span>
+      </div>
+      <h3></h3>
+      <div class="card__foot">
+        <span class="card__desc"></span>
+        <svg class="card__arrow" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="square" aria-hidden="true"><path d="M7 17 17 7"/><path d="M7 7h10v10"/></svg>
+      </div>
+    </a>
+  </template>
+
+</body>
+</html>
