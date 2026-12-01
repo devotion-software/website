@@ -14,7 +14,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link rel="stylesheet" href="styles.css?v=5">
   <script>
     // Apply saved theme/accent before first paint to avoid a flash.
     (function () {
@@ -27,7 +27,7 @@
       else if (accent) root.style.setProperty('--color-accent', accent);
     })();
   </script>
-  <script src="main.js?v=6" defer></script>
+  <script src="main.js?v=7" defer></script>
 </head>
 <body>
 
@@ -143,16 +143,22 @@
             </div>
             <div class="field">
               <label for="cf-msg">Message</label>
-              <textarea id="cf-msg" name="message" class="input" rows="5" required></textarea>
+              <textarea id="cf-msg" name="message" class="input" rows="5" required maxlength="5000"></textarea>
             </div>
-            <button type="submit" class="btn btn-primary btn-split">
-              <span>Send message</span>
+            <!-- Honeypot: hidden from people, filled in by bots. -->
+            <div class="contact-form__hp" aria-hidden="true">
+              <label for="cf-company">Company</label>
+              <input id="cf-company" name="company" tabindex="-1" autocomplete="off">
+            </div>
+            <p class="contact-form__error" role="alert" data-form-error hidden></p>
+            <button type="submit" class="btn btn-primary btn-split" data-submit>
+              <span data-submit-label>Send message</span>
               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
             </button>
           </div>
           <div class="contact-form__thanks" role="status">
             <h3>Thanks, <span data-sent-name>there</span>.</h3>
-            <p>Your email app should have opened with the message ready to send.</p>
+            <p>Your message is on its way. I'll get back to you soon.</p>
             <button type="button" class="btn btn-ghost" data-reset>Write another</button>
           </div>
         </form>

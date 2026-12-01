@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Admin · Devotion Software</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">
+  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="stylesheet" href="admin.css?v=1">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        root.dataset.theme = localStorage.getItem('ds-theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        var accent = localStorage.getItem('ds-accent');
+        if (accent && accent !== 'rainbow') root.style.setProperty('--color-accent', accent);
+      } catch (e) {
+        root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+    })();
+  </script>
+  <script src="admin.js?v=1" defer></script>
+</head>
+<body class="admin" data-state="loading">
+
+  <header class="site-header">
+    <div class="site-header__bar glass glass-strong">
+      <a href="/" class="brand">
+        <span class="brand__dot"></span>
+        <span><span class="hi">Dev</span>otion Software</span>
+      </a>
+      <span class="admin__tag">Admin</span>
+      <button type="button" class="btn btn-ghost" data-logout>Sign out</button>
+    </div>
+  </header>
+
+  <main class="admin__main">
+
+    <section class="panel admin-login" data-view="login">
+      <p class="eyebrow">Admin</p>
+      <h1>Sign in</h1>
+
+      <div data-step="send">
+        <p class="admin-login__text">We'll email a 6-digit code to <strong>joe@devotion.software</strong>.</p>
+        <button type="button" class="btn btn-primary btn-split" data-send-code>
+          <span>Email me a code</span>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+        </button>
+      </div>
+
+      <form data-step="verify" data-verify hidden>
+        <p class="admin-login__text">Code sent. It expires in 10 minutes.</p>
+        <div class="field">
+          <label for="admin-code">Code</label>
+          <input id="admin-code" name="code" class="input admin-login__code" inputmode="numeric"
+                 autocomplete="one-time-code" pattern="\d{6}" maxlength="6" required>
+        </div>
+        <div class="admin-login__actions">
+          <button type="submit" class="btn btn-primary">Sign in</button>
+          <button type="button" class="btn btn-ghost" data-send-code>Send a new code</button>
+        </div>
+      </form>
+
+      <p class="contact-form__error" role="alert" data-login-error hidden></p>
+    </section>
+
+    <section data-view="inbox" hidden>
+      <div class="projects__bar glass glass-strong">
+        <h2>Messages <span class="projects__count" data-count></span></h2>
+        <button type="button" class="btn btn-ghost" data-refresh>Refresh</button>
+      </div>
+      <p class="contact-form__error admin__inbox-error" role="alert" data-inbox-error hidden></p>
+      <div class="admin-list" data-list aria-live="polite"></div>
+    </section>
+
+  </main>
+
+  <template id="message-template">
+    <article class="admin-msg glass">
+      <header class="admin-msg__head">
+        <div>
+          <h3 class="admin-msg__name"></h3>
+          <a class="admin-msg__email"></a>
+        </div>
+        <time class="admin-msg__date"></time>
+      </header>
+      <p class="admin-msg__body"></p>
+      <footer class="admin-msg__foot">
+        <a class="btn btn-primary" data-reply>Reply</a>
+        <button type="button" class="btn btn-ghost" data-delete>Delete</button>
+      </footer>
+    </article>
+  </template>
+
+</body>
+</html>

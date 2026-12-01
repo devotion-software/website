@@ -588,6 +588,16 @@ main { position: relative; z-index: 1; }
 .contact-form[data-sent="true"] .contact-form__fields,
 .contact-form:not([data-sent="true"]) .contact-form__thanks { display: none; }
 .contact-form__fields { display: contents; }
+.contact-form__hp { position: absolute; left: -10000px; width: 1px; height: 1px; overflow: hidden; }
+.contact-form__error {
+  padding: var(--space-2) var(--space-3);
+  border-radius: var(--radius-sm);
+  background: color-mix(in srgb, var(--color-accent) 12%, transparent);
+  color: var(--ink-accent);
+  font-size: var(--fs-btn); line-height: 1.45;
+}
+.contact-form__error[hidden] { display: none; }
+.btn:disabled { opacity: 0.6; cursor: progress; }
 
 /* ==========================================================================
    Hover preview (follows the pointer over project cards)

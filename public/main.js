@@ -207,20 +207,45 @@ fetch(PROJECTS_URL)
 
 const form = $('[data-contact]');
 const email = $('[data-email]').textContent.trim();
+const formError = $('[data-form-error]', form);
+const submitBtn = $('[data-submit]', form);
+const submitLabel = $('[data-submit-label]', form);
 
-form.addEventListener('submit', e => {
+function showFormError(msg) {
+  formError.textContent = msg;
+  formError.hidden = !msg;
+}
+
+form.addEventListener('submit', async e => {
   e.preventDefault();
-  const d = new FormData(form);
-  const name = String(d.get('name') || '').trim();
-  const subject = encodeURIComponent(`Hello from ${name}`);
-  const body = encodeURIComponent(`${d.get('message')}\n\n${name}\n${d.get('email')}`);
-  location.href = `mailto:${email}?subject=${subject}&body=${body}`;
-  $('[data-sent-name]', form).textContent = name.split(' ')[0] || 'there';
-  form.dataset.sent = 'true';
+  if (submitBtn.disabled) return;
+  const d = Object.fromEntries(new FormData(form));
+  const name = String(d.name || '').trim();
+
+  showFormError('');
+  submitBtn.disabled = true;
+  submitLabel.textContent = 'Sending…';
+  try {
+    const res = await fetch('/api/contact', {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(d)
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.error || 'Something went wrong.');
+    $('[data-sent-name]', form).textContent = name.split(' ')[0] || 'there';
+    form.dataset.sent = 'true';
+  } catch (err) {
+    showFormError(`${err.message} You can also email ${email} directly.`);
+  } finally {
+    submitBtn.disabled = false;
+    submitLabel.textContent = 'Send message';
+  }
 });
 
 $('[data-reset]', form).addEventListener('click', () => {
   form.reset();
+  showFormError('');
   form.dataset.sent = 'false';
   $('#cf-name').focus();
 });
