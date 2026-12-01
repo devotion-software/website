@@ -419,6 +419,14 @@ main { position: relative; z-index: 1; }
   font-size: var(--fs-hero-sub); line-height: 1.25; letter-spacing: var(--tracking-snug);
   color: var(--ink-accent);
 }
+.hero__intro {
+  margin-top: var(--space-6);
+  padding-left: var(--space-4);
+  border-left: 3px solid var(--color-accent);
+  max-width: 58ch;
+  font-size: var(--fs-lg); line-height: var(--lh-body);
+  color: var(--ink-muted);
+}
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-8); }
 .hero__actions .btn-primary { min-width: 200px; }
 
