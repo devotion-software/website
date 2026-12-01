@@ -180,7 +180,7 @@ function showPreview(p) {
   }
   media.replaceChildren(layer);
   fillName($('strong', preview), p);
-  $('.preview__body span', preview).textContent = p.description || '';
+  $('.preview__desc', preview).textContent = p.description || '';
   preview.classList.add('is-visible');
 }
 

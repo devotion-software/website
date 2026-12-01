@@ -629,7 +629,7 @@ main { position: relative; z-index: 1; }
 }
 .preview__body { padding: var(--space-4); display: grid; gap: var(--space-1); }
 .preview__body strong { font-family: var(--font-heading); font-weight: var(--font-heading-weight); font-size: 18px; }
-.preview__body span { font-size: var(--fs-btn); color: var(--ink-muted); }
+.preview__desc { font-size: var(--fs-btn); color: var(--ink-muted); }
 
 :root[data-preview="off"] .preview { display: none; }
 @media (hover: none) { .preview { display: none; } }
