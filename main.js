@@ -1,7 +1,7 @@
 // Devotion Software — page behaviour.
 // Projects live in projects.json; add an entry there to add a card.
 
-const PROJECTS_URL = 'projects.json';
+const PROJECTS_URL = 'projects.json?v=3'; // bump when projects.json changes (CDN caches it)
 const DEFAULT_ACCENT = '#ec3013';
 
 const root = document.documentElement;

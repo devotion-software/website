@@ -28,8 +28,24 @@
       "name": "Duet",
       "highlight": "Due",
       "description": "Quick multi project todo tracker",
-      "url": "#",
+      "url": "https://duet.devotion.software",
       "tags": ["Productivity"],
+      "image": ""
+    },
+    {
+      "name": "Availabliss",
+      "highlight": "Avail",
+      "description": "Find a time when everyone's free",
+      "url": "https://availabliss.com",
+      "tags": ["Social"],
+      "image": ""
+    },
+    {
+      "name": "Wrappy",
+      "highlight": "Wrap",
+      "description": "Wish lists and Secret Santa",
+      "url": "https://wrappy.gift",
+      "tags": ["Social"],
       "image": ""
     }
   ]
