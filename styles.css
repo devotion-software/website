@@ -257,7 +257,7 @@ textarea.input { min-height: 90px; resize: vertical; font-family: var(--font-bod
 .blob-1 { top: 90px; right: 6vw; width: clamp(220px, 36vw, 560px); background: var(--color-accent); --depth: 40; --scroll-depth: 0.35; }
 .blob-2 { top: 62vh; left: -4vw; width: clamp(140px, 22vw, 340px); background: var(--color-text); --depth: -28; --scroll-depth: 0.2; }
 .blob-3 { top: 120vh; right: 18vw; width: clamp(90px, 13vw, 200px); background: var(--color-accent); --depth: 56; --scroll-depth: 0.6; }
-.blob-4 { top: 34vh; left: 44vw; width: clamp(48px, 7vw, 110px); border: 10px solid var(--color-accent); --depth: 70; --scroll-depth: 0.5; }
+.blob-4 { top: 34vh; left: 44vw; width: clamp(48px, 7vw, 110px); background: var(--color-accent); --depth: 70; --scroll-depth: 0.5; }
 
 .glow {
   left: calc(var(--px) * 1px); top: calc(var(--py) * 1px);
@@ -283,7 +283,8 @@ textarea.input { min-height: 90px; resize: vertical; font-family: var(--font-bod
 .site-header__bar {
   max-width: calc(var(--maxw) - 2 * var(--edge));
   margin: 0 auto;
-  padding: var(--space-2) var(--space-2) var(--space-2) var(--space-6);
+  min-height: 58px;
+  padding: var(--space-2) var(--space-6);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-md);
   display: flex; flex-wrap: wrap; align-items: center;
@@ -300,26 +301,100 @@ textarea.input { min-height: 90px; resize: vertical; font-family: var(--font-bod
 .nav { display: flex; gap: var(--space-6); font-size: var(--fs-base); }
 .nav a { text-decoration: none; }
 
-.accent-picker {
-  position: relative;
-  display: flex; align-items: center; gap: var(--space-2);
-  height: 36px; padding: 0 var(--space-3) 0 6px;
-  border: 1px solid var(--glass-border); border-radius: var(--radius-pill);
-  cursor: pointer;
-  font-size: var(--fs-sm); font-feature-settings: "tnum" 1;
-  text-transform: uppercase; letter-spacing: 0.04em;
-  transition: border-color var(--dur-fast);
+/* ==========================================================================
+   Accent dock (floating accent swatch + theme toggle, bottom right)
+   ========================================================================== */
+
+/* Registered so rainbow mode can animate the accent smoothly. */
+@property --color-accent {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #ec3013;
 }
-.accent-picker:hover,
-.accent-picker:focus-within { border-color: var(--color-accent); }
-.accent-picker__swatch {
-  width: 24px; height: 24px; border-radius: var(--radius-pill);
+
+:root.rainbow { animation: rainbow-accent 6s linear infinite; }
+@keyframes rainbow-accent {
+  0%   { --color-accent: #ec3013; }
+  14%  { --color-accent: #f28c0f; }
+  28%  { --color-accent: #e8c215; }
+  42%  { --color-accent: #3fae2a; }
+  57%  { --color-accent: #1d8fd8; }
+  71%  { --color-accent: #4b36c8; }
+  85%  { --color-accent: #a43bc4; }
+  100% { --color-accent: #ec3013; }
+}
+
+.accent-dock {
+  --dock-size: 56px;
+  position: fixed; right: var(--space-8); bottom: var(--space-8); z-index: 30;
+  width: var(--dock-size); height: var(--dock-size);
+}
+.accent-dock__swatch,
+.accent-dock__theme {
+  width: var(--dock-size); height: var(--dock-size);
+  border-radius: 50%; padding: 0; cursor: pointer;
+  transition: transform 0.4s, opacity 0.4s, visibility 0.4s, box-shadow 0.4s;
+}
+.accent-dock__swatch {
+  position: relative; display: block;
   background: var(--color-accent);
-  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text) 20%, transparent);
+  border: 2px solid var(--color-bg);
+  box-shadow: 0 0 16px 0 var(--color-accent);
 }
-.accent-picker input {
+.accent-dock__swatch:hover { transform: scale(1.1); }
+.accent-dock__swatch:active { transform: scale(0.9); }
+
+/* Hint bubble */
+.accent-dock__swatch::after {
+  content: attr(data-tip);
+  position: absolute; right: 50%; bottom: calc(100% + var(--space-2));
+  white-space: pre; text-align: left;
+  padding: var(--space-3) var(--space-4);
+  border-radius: var(--radius) var(--radius) 0 var(--radius);
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  box-shadow: var(--shadow-md);
+  color: var(--color-text);
+  font: 500 var(--fs-sm)/1.5 var(--font-body);
+  opacity: 0; visibility: hidden; transform: translateY(6px);
+  transition: opacity 0.4s, visibility 0.4s, transform 0.4s;
+  pointer-events: none;
+}
+.accent-dock__swatch:hover::after { opacity: 1; visibility: visible; transform: none; }
+
+/* Hidden native input; sits under the swatch so the OS picker opens nearby. */
+.accent-dock__input {
   position: absolute; inset: 0; width: 100%; height: 100%;
-  opacity: 0; cursor: pointer; border: 0; padding: 0;
+  opacity: 0; pointer-events: none; border: 0; padding: 0;
+}
+
+/* Theme toggle slides out to the left of the swatch */
+.accent-dock__theme {
+  position: absolute; top: 0; right: calc(var(--dock-size) + var(--space-3));
+  display: grid; place-items: center;
+  background: var(--glass-bg-strong);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  color: var(--color-text);
+  box-shadow: 0 0 16px 0 color-mix(in srgb, var(--color-accent) 60%, transparent);
+  opacity: 0; visibility: hidden; transform: translateX(12px);
+}
+.accent-dock:hover .accent-dock__theme,
+.accent-dock:focus-within .accent-dock__theme { opacity: 1; visibility: visible; transform: none; }
+.accent-dock__theme:hover { transform: scale(1.1); }
+.accent-dock__theme:active { transform: scale(0.9); }
+.accent-dock__icon { grid-area: 1 / 1; transition: transform 0.5s, opacity 0.5s; }
+.accent-dock__icon--sun { transform: scale(0) rotate(-180deg); opacity: 0; }
+:root[data-theme="dark"] .accent-dock__icon--moon { transform: scale(0) rotate(180deg); opacity: 0; }
+:root[data-theme="dark"] .accent-dock__icon--sun { transform: none; opacity: 1; }
+
+/* Touch screens: no hover, so keep the toggle visible and skip the hint. */
+@media (hover: none) {
+  .accent-dock__theme { opacity: 1; visibility: visible; transform: none; }
+  .accent-dock__swatch::after { display: none; }
 }
 
 /* ==========================================================================
@@ -558,7 +633,7 @@ main { position: relative; z-index: 1; }
 @media (max-width: 640px) {
   .site-header__bar { border-radius: var(--radius-panel); padding-left: var(--space-4); }
   .nav { order: 3; width: 100%; justify-content: space-between; padding: 0 var(--space-2) var(--space-1); }
-  .accent-picker span:last-of-type { display: none; }
+  .accent-dock { --dock-size: 48px; right: var(--space-4); bottom: var(--space-4); }
 }
 
 @media (prefers-reduced-motion: reduce) {

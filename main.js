@@ -27,23 +27,55 @@ syncThemeButton();
 
 /* ---------- Accent colour ---------- */
 
+// A floating swatch in the corner: click to pick, right click to reset,
+// Ctrl/Cmd + click for rainbow mode (cycles the accent through the spectrum).
+
+const accentBtn = $('[data-accent-btn]');
 const accentInput = $('[data-accent-input]');
-const accentLabel = $('[data-accent-label]');
+
+function store(value) {
+  try {
+    if (value) localStorage.setItem('ds-accent', value);
+    else localStorage.removeItem('ds-accent');
+  } catch {}
+}
 
 function setAccent(hex, save) {
+  root.classList.remove('rainbow');
   const custom = hex.toLowerCase() !== DEFAULT_ACCENT;
   if (custom) root.style.setProperty('--color-accent', hex);
   else root.style.removeProperty('--color-accent');
   accentInput.value = hex;
-  accentLabel.textContent = hex.toLowerCase();
-  if (save) {
-    if (custom) localStorage.setItem('ds-accent', hex);
-    else localStorage.removeItem('ds-accent');
-  }
+  if (save) store(custom ? hex : null);
+}
+
+function setRainbow() {
+  root.style.removeProperty('--color-accent');
+  root.classList.add('rainbow');
+  store('rainbow');
 }
 
 accentInput.addEventListener('input', e => setAccent(e.target.value, true));
-setAccent(localStorage.getItem('ds-accent') || DEFAULT_ACCENT, false);
+
+accentBtn.addEventListener('click', e => {
+  if (e.ctrlKey || e.metaKey) return setRainbow();
+  if (accentInput.showPicker) {
+    try { return accentInput.showPicker(); } catch {}
+  }
+  accentInput.click();
+});
+
+accentBtn.addEventListener('contextmenu', e => {
+  e.preventDefault();
+  setAccent(DEFAULT_ACCENT, true);
+});
+
+{
+  let saved = null;
+  try { saved = localStorage.getItem('ds-accent'); } catch {}
+  if (saved === 'rainbow') root.classList.add('rainbow');
+  else setAccent(saved || DEFAULT_ACCENT, false);
+}
 
 /* ---------- Pointer & scroll (parallax, glow, preview position) ---------- */
 
