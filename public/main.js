@@ -3,7 +3,7 @@
 
 const PROJECTS_URL = 'projects.json?v=5'; // bump when projects.json changes (CDN caches it)
 const DEFAULT_ACCENT = '#ec3013';
-const ICONS_VERSION = 2; // bump when a project logo in icons/ changes (CDN caches it)
+const ICONS_VERSION = 3; // bump when a project logo in icons/ changes (CDN caches it)
 
 const root = document.documentElement;
 const $ = (sel, el = document) => el.querySelector(sel);
@@ -145,8 +145,8 @@ const pad = n => String(n).padStart(2, '0');
 // Points a .theme-pair's two images at a project's light and dark logos.
 function setIcon(pair, icon) {
   const [light, dark] = pair.querySelectorAll('img');
-  light.src = `icons/${icon}-mark-light.svg?v=${ICONS_VERSION}`;
-  dark.src = `icons/${icon}-mark-dark.svg?v=${ICONS_VERSION}`;
+  light.src = `icons/${icon}-transparent-light.svg?v=${ICONS_VERSION}`;
+  dark.src = `icons/${icon}-transparent-dark.svg?v=${ICONS_VERSION}`;
 }
 
 // Renders a project name with its "highlight" prefix in the accent colour.
