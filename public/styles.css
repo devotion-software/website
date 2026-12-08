@@ -687,11 +687,15 @@ main { position: relative; z-index: 1; }
    Responsive & motion preferences
    ========================================================================== */
 
-@media (max-width: 640px) {
+/* The header drops its links to a second row before they stop fitting. */
+@media (max-width: 800px) {
   .site-header__bar { flex-wrap: wrap; border-radius: var(--radius-panel); padding-left: var(--space-4); }
   .site-header { --mark-big: 52px; }
   .brand { --brand-big: 22px; }
   .nav { order: 3; width: 100%; justify-content: space-between; padding: 0 var(--space-2) var(--space-1); }
+}
+
+@media (max-width: 640px) {
   .accent-dock { --dock-size: 48px; right: var(--space-4); bottom: var(--space-4); }
 }
 
