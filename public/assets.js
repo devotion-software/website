@@ -31,18 +31,35 @@ function showToast(text) {
 document.addEventListener('click', async e => {
   const sw = e.target.closest('[data-hex]');
   if (!sw) return;
-  try {
-    await navigator.clipboard.writeText(sw.dataset.hex);
-    showToast(`Copied ${sw.dataset.hex}`);
-  } catch {
-    showToast(sw.dataset.hex);
-  }
+  const hex = sw.dataset.hex;
+  showToast(await copyText(hex) ? `Copied ${hex}` : `Couldn't copy ${hex}`);
 });
 
-const swatch = hex => el('button', { type: 'button', className: 'swatch swatch--inline', title: 'Copy' },
-  el('span', { className: 'swatch__chip' + (hex === '#FFFFFF' ? ' swatch__chip--white' : ''), style: `background:${hex}` }),
-  el('span', { className: 'swatch__hex', textContent: hex })
-);
+async function copyText(text) {
+  try {
+    await navigator.clipboard.writeText(text);
+    return true;
+  } catch {
+    // Older browsers, or the async clipboard is blocked: copy from a hidden field.
+    const field = el('textarea', { value: text, readOnly: true });
+    field.style.cssText = 'position:fixed;opacity:0;pointer-events:none';
+    document.body.append(field);
+    field.select();
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch {}
+    field.remove();
+    return ok;
+  }
+}
+
+const swatch = hex => {
+  const b = el('button', { type: 'button', className: 'swatch swatch--inline', title: `Copy ${hex}` },
+    el('span', { className: 'swatch__chip' + (hex === '#FFFFFF' ? ' swatch__chip--white' : ''), style: `background:${hex}` }),
+    el('span', { className: 'swatch__hex', textContent: hex })
+  );
+  b.dataset.hex = hex;
+  return b;
+};
 
 /* ---------- Wordmark ---------- */
 
