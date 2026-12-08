@@ -529,8 +529,7 @@ main { position: relative; z-index: 1; }
 
 .about {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
-  gap: var(--space-8) clamp(32px, 5vw, 80px);
+  gap: var(--space-6);
 }
 .eyebrow {
   margin-bottom: var(--space-4);
@@ -540,7 +539,15 @@ main { position: relative; z-index: 1; }
 .about h2 {
   font-size: var(--fs-about); line-height: 1.08; letter-spacing: -0.02em; max-width: 14ch;
 }
-.approach { list-style: none; margin: 0; padding: 0; display: grid; }
+/* The steps sit in a 2 × 2 grid, one column on narrow screens. */
+.approach {
+  list-style: none; margin: 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: clamp(32px, 5vw, 80px);
+}
+@media (max-width: 760px) {
+  .approach { grid-template-columns: minmax(0, 1fr); }
+}
 .approach li {
   display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: start;
   gap: var(--space-2) var(--space-4);
