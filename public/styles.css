@@ -287,7 +287,7 @@ textarea.input { min-height: 90px; resize: vertical; font-family: var(--font-bod
   padding: var(--space-2) var(--space-6);
   border-radius: var(--radius-pill);
   box-shadow: var(--shadow-md);
-  display: flex; flex-wrap: wrap; align-items: center;
+  display: flex; flex-wrap: nowrap; align-items: center;
   gap: var(--space-4) var(--space-6);
 }
 .brand {
@@ -297,8 +297,24 @@ textarea.input { min-height: 90px; resize: vertical; font-family: var(--font-bod
   font-family: var(--font-heading); font-weight: var(--font-heading-weight);
   font-size: var(--fs-lg); letter-spacing: var(--tracking-snug);
 }
-.brand__dot { width: 16px; height: 16px; border-radius: 50%; background: var(--color-accent); }
-.nav { display: flex; gap: var(--space-6); font-size: var(--fs-base); }
+/* The logo starts large, with the bar grown to fit it, and both shrink back
+   once the page scrolls. main.js sets .is-top on the header while at the top. */
+.brand__mark {
+  --mark-big: clamp(48px, 7vw, 76px);
+  width: 32px; height: 32px; flex: none;
+  transition: width var(--dur-slow) ease, height var(--dur-slow) ease;
+}
+.site-header.is-top .brand__mark { width: var(--mark-big); height: var(--mark-big); }
+.brand { --brand-big: clamp(20px, 2.8vw, 30px); white-space: nowrap; transition: font-size var(--dur-slow) ease, gap var(--dur-slow) ease; }
+.site-header.is-top .brand { font-size: var(--brand-big); gap: var(--space-4); }
+
+/* Icons that come in light and dark versions: show the one for the theme. */
+.theme-pair { display: inline-block; }
+.theme-pair img { display: block; width: 100%; height: 100%; }
+.theme-pair__dark,
+:root[data-theme="dark"] .theme-pair__light { display: none !important; }
+:root[data-theme="dark"] .theme-pair__dark { display: block !important; }
+.nav { display: flex; gap: var(--space-6); font-size: var(--fs-base); white-space: nowrap; }
 .nav a { text-decoration: none; }
 
 /* ==========================================================================
@@ -482,6 +498,8 @@ main { position: relative; z-index: 1; }
   font-weight: var(--font-strong-weight); letter-spacing: 0;
 }
 .card__tags { color: var(--ink-muted); }
+.card__icon { order: 1; width: 72px; height: 72px; flex: none; margin: -8px -8px -8px auto; }
+.card__icon:not(:has(img[src])) { display: none; }
 .card h3 {
   margin-top: auto; padding-top: var(--space-8);
   font-size: var(--fs-card-title); letter-spacing: var(--tracking-tight); line-height: var(--lh-tight);
@@ -628,6 +646,12 @@ main { position: relative; z-index: 1; }
   position: absolute; inset: 0;
   background-image: repeating-linear-gradient(135deg, var(--grid-line) 0 2px, transparent 2px 12px);
 }
+.preview__icon {
+  position: absolute; left: 50%; top: 50%; translate: -50% -50%;
+  width: 136px; height: 136px;
+}
+.preview__placeholder:has(.preview__icon)::before,
+.preview__placeholder:has(.preview__icon)::after { display: none; }
 .preview__placeholder::before {
   content: ""; position: absolute; left: 16px; bottom: 14px;
   width: 24px; height: 24px; background: var(--color-accent);
@@ -649,7 +673,9 @@ main { position: relative; z-index: 1; }
    ========================================================================== */
 
 @media (max-width: 640px) {
-  .site-header__bar { border-radius: var(--radius-panel); padding-left: var(--space-4); }
+  .site-header__bar { flex-wrap: wrap; border-radius: var(--radius-panel); padding-left: var(--space-4); }
+  .brand__mark { --mark-big: 52px; }
+  .brand { --brand-big: 22px; }
   .nav { order: 3; width: 100%; justify-content: space-between; padding: 0 var(--space-2) var(--space-1); }
   .accent-dock { --dock-size: 48px; right: var(--space-4); bottom: var(--space-4); }
 }

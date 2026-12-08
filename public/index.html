@@ -14,7 +14,10 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">
-  <link rel="stylesheet" href="styles.css?v=5">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css?v=11">
   <script>
     // Apply saved theme/accent before first paint to avoid a flash.
     (function () {
@@ -27,7 +30,7 @@
       else if (accent) root.style.setProperty('--color-accent', accent);
     })();
   </script>
-  <script src="main.js?v=7" defer></script>
+  <script src="main.js?v=10" defer></script>
 </head>
 <body>
 
@@ -44,7 +47,7 @@
   <header class="site-header">
     <div class="site-header__bar glass glass-strong">
       <a href="#top" class="brand">
-        <span class="brand__dot"></span>
+        <span class="brand__mark theme-pair" aria-hidden="true"><img class="theme-pair__light" src="icons/devotion-mark-light.svg?v=2" alt=""><img class="theme-pair__dark" src="icons/devotion-mark-dark.svg?v=2" alt=""></span>
         <span><span class="hi">Dev</span>otion Software</span>
       </a>
       <nav class="nav" aria-label="Main">
@@ -177,6 +180,7 @@
   <template id="card-template">
     <a class="card glass" target="_blank" rel="noopener">
       <div class="card__meta">
+        <span class="card__icon theme-pair" aria-hidden="true"><img class="theme-pair__light" alt=""><img class="theme-pair__dark" alt=""></span>
         <span class="card__num"></span>
         <span class="card__tags"></span>
       </div>

@@ -1,7 +1,7 @@
 // Devotion Software — page behaviour.
 // Projects live in projects.json; add an entry there to add a card.
 
-const PROJECTS_URL = 'projects.json?v=4'; // bump when projects.json changes (CDN caches it)
+const PROJECTS_URL = 'projects.json?v=5'; // bump when projects.json changes (CDN caches it)
 const DEFAULT_ACCENT = '#ec3013';
 
 const root = document.documentElement;
@@ -98,6 +98,15 @@ if (!reducedMotion) {
   }, { passive: true });
 }
 
+/* ---------- Header logo: large at the top, small once scrolled ---------- */
+
+{
+  const header = $('.site-header');
+  const sync = () => header.classList.toggle('is-top', scrollY < 8);
+  addEventListener('scroll', sync, { passive: true });
+  sync();
+}
+
 /* ---------- Projects ---------- */
 
 const grid = $('[data-grid]');
@@ -110,6 +119,13 @@ let projects = [];
 let activeFilter = 'All';
 
 const pad = n => String(n).padStart(2, '0');
+
+// Points a .theme-pair's two images at a project's light and dark logos.
+function setIcon(pair, icon) {
+  const [light, dark] = pair.querySelectorAll('img');
+  light.src = `icons/${icon}-mark-light.svg`;
+  dark.src = `icons/${icon}-mark-dark.svg`;
+}
 
 // Renders a project name with its "highlight" prefix in the accent colour.
 function fillName(el, p) {
@@ -155,6 +171,7 @@ function renderGrid() {
     const card = template.content.firstElementChild.cloneNode(true);
     card.href = p.url || '#';
     card.style.animationDelay = `${i * 60}ms`;
+    if (p.icon) setIcon($('.card__icon', card), p.icon);
     $('.card__num', card).textContent = pad(projects.indexOf(p) + 1);
     $('.card__tags', card).textContent = (p.tags || []).join(' · ');
     fillName($('h3', card), p);
@@ -177,6 +194,13 @@ function showPreview(p) {
     layer.style.backgroundImage = `url("${encodeURI(p.image)}")`;
   } else {
     layer.className = 'preview__placeholder';
+    if (p.icon) {
+      const pair = document.createElement('span');
+      pair.className = 'preview__icon theme-pair';
+      pair.innerHTML = '<img class="theme-pair__light" alt=""><img class="theme-pair__dark" alt="">';
+      setIcon(pair, p.icon);
+      layer.append(pair);
+    }
   }
   media.replaceChildren(layer);
   fillName($('strong', preview), p);
