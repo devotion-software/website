@@ -450,6 +450,7 @@ main { position: relative; z-index: 1; }
   font-size: var(--fs-lg); line-height: var(--lh-body);
   color: var(--ink-muted);
 }
+.hero__intro-note { display: block; margin-top: var(--space-3); }
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--space-3); margin-top: var(--space-8); }
 .hero__actions .btn-primary { min-width: 200px; }
 
