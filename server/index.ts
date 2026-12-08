@@ -3,6 +3,7 @@ import { resolve, sep } from 'node:path';
 import { db } from './db.ts';
 import { submissions } from './schema.ts';
 import { sendSubmissionEmail } from './email.ts';
+import { assetDefaults, assetFile, assetZip, manifest } from './assets.ts';
 import {
   SESSION_COOKIE,
   clearedCookie,
@@ -15,6 +16,8 @@ import {
 } from './auth.ts';
 
 const PUBLIC_DIR = resolve(import.meta.dir, '../public');
+// Pages that need an admin session (not in public/, so never served as static files).
+const PRIVATE_DIR = resolve(import.meta.dir, '../private');
 const PORT = Number(process.env.PORT || 3000);
 
 const contactLimit = rateLimiter(5, 10 * 60 * 1000); // 5 messages per IP per 10 min
@@ -149,6 +152,21 @@ async function handleAdmin(req: Request, path: string, ip: string): Promise<Resp
     return json({ submissions: rows });
   }
 
+  if (path === '/api/admin/assets' && req.method === 'GET') return json({ ...manifest(), defaults: assetDefaults });
+
+  if (path === '/api/admin/assets/file' && req.method === 'GET') {
+    const q = new URL(req.url).searchParams;
+    const file = await assetFile(q.get('path') || '', q.get('format') || 'svg', Number(q.get('size')) || assetDefaults.defaultPngSize);
+    if (!file) return json({ error: 'Not found.' }, 404);
+    return download(file.data, file.type, file.filename, q.get('inline') === '1');
+  }
+
+  if (path === '/api/admin/assets/zip' && req.method === 'GET') {
+    const z = assetZip(new URL(req.url).searchParams.get('project') || 'all');
+    if (!z) return json({ error: 'Not found.' }, 404);
+    return download(await z.data, 'application/zip', z.filename, false);
+  }
+
   const del = path.match(/^\/api\/admin\/submissions\/(\d+)$/);
   if (del && req.method === 'DELETE') {
     await db.delete(submissions).where(eq(submissions.id, Number(del[1])));
@@ -156,6 +174,35 @@ async function handleAdmin(req: Request, path: string, ip: string): Promise<Resp
   }
 
   return json({ error: 'Not found.' }, 404);
+}
+
+/** A file response, as a download or (for previews) inline. Admin-only, so never cached publicly. */
+function download(data: Buffer, type: string, filename: string, inline: boolean): Response {
+  const headers: Record<string, string> = {
+    ...SECURITY_HEADERS,
+    'content-type': type,
+    'content-disposition': `${inline ? 'inline' : 'attachment'}; filename="${filename}"`,
+    'cache-control': 'private, max-age=3600'
+  };
+  // An SVG opened directly is a document: allow its own styles and nothing else.
+  if (type === 'image/svg+xml') headers['content-security-policy'] = "default-src 'none'; style-src 'unsafe-inline'";
+  return new Response(data, { headers });
+}
+
+/** /assets: the brand assets page. Without a session, go via the admin sign-in and come back. */
+async function serveAssetsPage(req: Request): Promise<Response> {
+  if (!(await isValidSession(getCookie(req, SESSION_COOKIE)))) {
+    return new Response(null, { status: 302, headers: { ...SECURITY_HEADERS, location: '/admin?next=/assets', 'cache-control': 'no-store' } });
+  }
+  return new Response(Bun.file(resolve(PRIVATE_DIR, 'assets.html')), {
+    headers: {
+      ...SECURITY_HEADERS,
+      'content-type': 'text/html; charset=utf-8',
+      'cache-control': 'no-store',
+      'x-robots-tag': 'noindex, nofollow',
+      'x-frame-options': 'DENY'
+    }
+  });
 }
 
 async function serveStatic(path: string): Promise<Response> {
@@ -194,6 +241,7 @@ const server = Bun.serve({
         return json({ error: 'Not found.' }, 404);
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
+      if (pathname === '/assets' || pathname === '/assets/') return await serveAssetsPage(req);
       return await serveStatic(pathname);
     } catch (err) {
       console.error(`${req.method} ${pathname} failed:`, err);

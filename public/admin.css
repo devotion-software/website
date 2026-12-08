@@ -3,7 +3,8 @@
 .admin { min-height: 100vh; }
 .admin [hidden] { display: none !important; }
 .admin[data-state="loading"] main { visibility: hidden; }
-.admin:not([data-state="inbox"]) [data-logout] { display: none; }
+.admin[data-state]:not([data-state="inbox"]) .admin__nav { display: none; }
+.admin__nav { display: flex; gap: var(--space-1); margin-left: auto; }
 
 .admin__tag {
   font-size: var(--fs-sm); letter-spacing: var(--tracking-caps); text-transform: uppercase;

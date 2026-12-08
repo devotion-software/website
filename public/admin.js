@@ -43,6 +43,15 @@ function setView(view) {
 
 /* ---------- Sign in ---------- */
 
+// Where to go after signing in, e.g. /admin?next=/assets. Only paths on this site.
+const next = new URLSearchParams(location.search).get('next');
+const safeNext = next && /^\/(?!\/)[\w\-/]*$/.test(next) ? next : null;
+function goNext() {
+  if (!safeNext) return false;
+  location.replace(safeNext);
+  return true;
+}
+
 async function sendCode(btn) {
   btn.disabled = true;
   showError(loginError, '');
@@ -68,6 +77,7 @@ verifyForm.addEventListener('submit', async e => {
   showError(loginError, '');
   try {
     await api('/api/admin/verify', { method: 'POST', body: JSON.stringify({ code: codeInput.value.trim() }) });
+    if (goNext()) return;
     await loadInbox();
   } catch (err) {
     showError(loginError, err.message);
@@ -140,4 +150,8 @@ async function remove(m, el) {
 
 $('[data-refresh]').addEventListener('click', loadInbox);
 
-loadInbox();
+// Already signed in and sent here with ?next=: go straight on.
+(async () => {
+  if (safeNext && (await api('/api/admin/session').then(() => true, () => false)) && goNext()) return;
+  loadInbox();
+})();

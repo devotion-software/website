@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Brand assets · Devotion Software</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="styles.css?v=17">
+  <link rel="stylesheet" href="admin.css?v=2">
+  <link rel="stylesheet" href="assets.css?v=7">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        root.dataset.theme = localStorage.getItem('ds-theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        var accent = localStorage.getItem('ds-accent');
+        if (accent && accent !== 'rainbow') root.style.setProperty('--color-accent', accent);
+      } catch (e) {
+        root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+    })();
+  </script>
+  <script src="assets.js?v=2" defer></script>
+</head>
+<body class="admin assets-page">
+
+  <header class="site-header">
+    <div class="site-header__bar glass glass-strong">
+      <a href="/" class="brand">
+        <span class="brand__mark theme-pair" aria-hidden="true"><img class="theme-pair__light" src="icons/devotion-transparent-light.svg?v=3" alt=""><img class="theme-pair__dark" src="icons/devotion-transparent-dark.svg?v=3" alt=""></span>
+        <span><span class="hi">Dev</span>otion Software</span>
+      </a>
+      <span class="admin__tag">Brand assets</span>
+      <nav class="admin__nav">
+        <a href="/admin" class="btn btn-ghost">Messages</a>
+        <button type="button" class="btn btn-ghost" data-logout>Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="assets">
+
+    <section class="panel assets-intro">
+      <p class="eyebrow">Brand</p>
+      <h1>Brand assets</h1>
+      <p class="assets-intro__text">
+        Icons, colours and guidelines for Devotion Software and every project. SVG is the master
+        format: use it wherever you can, and a PNG, ICO or ICNS only where a platform needs one.
+      </p>
+      <div class="assets-intro__actions">
+        <a class="btn btn-primary" href="/api/admin/assets/zip?project=all" download>Download everything (ZIP)</a>
+      </div>
+      <nav class="assets-toc" aria-label="On this page">
+        <a href="#guidelines">Guidelines</a>
+        <a href="#colours">Colours</a>
+        <a href="#typography">Typography</a>
+        <span data-toc-projects></span>
+        <a href="#github">GitHub images</a>
+      </nav>
+    </section>
+
+    <!-- ===================== Guidelines ===================== -->
+    <section class="assets-section" id="guidelines">
+      <h2>Guidelines</h2>
+
+      <div class="guide-grid">
+        <article class="guide glass">
+          <h3>The icon</h3>
+          <p>
+            Every icon is the Devotion mark: a ring with a heart on top, sitting in a gap in the ring.
+            Each project puts its own symbol inside the ring, drawn in the project's colour.
+            Devotion Software's own icon has an empty ring.
+          </p>
+          <div class="guide__row" data-family></div>
+        </article>
+
+        <article class="guide glass">
+          <h3>Which version to use</h3>
+          <dl class="guide__list">
+            <dt>Tile</dt>
+            <dd>The main icon, on its rounded square. Use it wherever the icon stands on its own: app icons, favicons, avatars.</dd>
+            <dt>No background</dt>
+            <dd>Beside the wordmark, in headers, and on backgrounds you don't control the colour of.</dd>
+            <dt>Single colour</dt>
+            <dd>Where only one colour is possible: print, stamps, embossing, notifications and the macOS menu bar.</dd>
+            <dt>Platform versions</dt>
+            <dd>Ready-framed for iOS, macOS, Android and web app manifests. Each one says where it goes.</dd>
+          </dl>
+        </article>
+
+        <article class="guide glass">
+          <h3>Light and dark</h3>
+          <p>
+            Use the light version on light backgrounds and the dark version on dark ones. In the dark
+            versions the tile turns ink, the ring gets brighter, and the symbol and heart turn white.
+            Devotion Software's heart stays red in both.
+          </p>
+          <p>Where the background can change (an app with a dark mode), switch versions with it.</p>
+        </article>
+
+        <article class="guide glass">
+          <h3>Space and size</h3>
+          <p>
+            Keep clear space around the icon of at least a quarter of its width. The no-background
+            SVGs already include it: the ring and heart sit in the middle of the file, so place the
+            whole file and don't crop it.
+          </p>
+          <dl class="guide__list guide__list--inline">
+            <dt>Smallest tile</dt><dd>16 px</dd>
+            <dt>Smallest no background</dt><dd>24 px; below that, use the tile</dd>
+            <dt>Smallest single colour</dt><dd>16 px</dd>
+          </dl>
+        </article>
+
+        <article class="guide glass guide--wide">
+          <h3>Wordmark</h3>
+          <p>
+            Set the name in Archivo ExtraBold with slightly tight letter spacing (−2.5%). Colour the
+            highlighted start of the name in the project's primary colour (Devotion Software uses the heart red),
+            and the rest in ink, or white on dark backgrounds. Put the icon to the left, about as tall
+            as the name's line, with a gap of about a third of the icon's width.
+          </p>
+          <div class="wordmarks" data-wordmarks></div>
+        </article>
+
+        <article class="guide glass guide--wide">
+          <h3>Don't</h3>
+          <ul class="guide__donts">
+            <li>Recolour the icon, or the heart (other than to white in dark and single-colour versions).</li>
+            <li>Close the gap between the ring and the heart.</li>
+            <li>Stretch, rotate, outline or add shadows or gradients to the icon.</li>
+            <li>Put the tile inside another rounded shape, or crop it.</li>
+            <li>Use a light version on a dark background, or a dark one on a light background.</li>
+            <li>Swap one project's symbol or colour for another's.</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================== Colours ===================== -->
+    <section class="assets-section" id="colours">
+      <h2>Colours</h2>
+      <p class="assets-section__lede">Click a colour to copy its hex code.</p>
+
+      <h3 class="assets-sub">Shared</h3>
+      <div class="swatches">
+        <button type="button" class="swatch" data-hex="#1E1B2E"><span class="swatch__chip" style="background:#1E1B2E"></span><span class="swatch__name">Ink</span><span class="swatch__hex">#1E1B2E</span><span class="swatch__use">Text, single-colour icons, dark tiles</span></button>
+        <button type="button" class="swatch" data-hex="#E0445A"><span class="swatch__chip" style="background:#E0445A"></span><span class="swatch__name">Heart</span><span class="swatch__hex">#E0445A</span><span class="swatch__use">The heart, and Devotion Software's highlight</span></button>
+        <button type="button" class="swatch" data-hex="#FFFFFF"><span class="swatch__chip swatch__chip--white" style="background:#FFFFFF"></span><span class="swatch__name">White</span><span class="swatch__hex">#FFFFFF</span><span class="swatch__use">Symbols and hearts in dark versions</span></button>
+      </div>
+
+      <h3 class="assets-sub">By project</h3>
+      <div class="colour-table-wrap">
+        <table class="colour-table">
+          <thead><tr><th>Project</th><th>Tile</th><th>Primary</th><th>Primary in dark mode</th></tr></thead>
+          <tbody data-colour-rows></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===================== Typography ===================== -->
+    <section class="assets-section" id="typography">
+      <h2>Typography</h2>
+      <div class="guide-grid">
+        <article class="guide glass">
+          <p class="type-sample type-sample--heading">Archivo ExtraBold</p>
+          <p>Names, headings and the wordmark. Weight 800, letter spacing −2.5%.</p>
+        </article>
+        <article class="guide glass">
+          <p class="type-sample type-sample--strong">Archivo SemiBold</p>
+          <p>Labels, buttons and emphasis. Weight 600.</p>
+        </article>
+        <article class="guide glass">
+          <p class="type-sample type-sample--body">Archivo Regular</p>
+          <p>Body text. Weight 400, line height 1.6. Free from <a href="https://fonts.google.com/specimen/Archivo">Google Fonts</a>; falls back to the system font.</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- ===================== Projects (filled by assets.js) ===================== -->
+    <div data-projects aria-live="polite"><p class="grid__status">Loading…</p></div>
+
+    <!-- ===================== GitHub ===================== -->
+    <section class="assets-section" id="github">
+      <h2>GitHub images</h2>
+      <p class="assets-section__lede">
+        Upload social previews in each repository's Settings → Social preview, and the avatar in the
+        organisation's Settings → Profile.
+      </p>
+      <div class="github-grid" data-github></div>
+    </section>
+
+    <section class="assets-section assets-defaults">
+      <h2>Download formats</h2>
+      <dl class="guide__list guide__list--inline" data-defaults></dl>
+    </section>
+
+  </main>
+
+  <template id="asset-template">
+    <article class="asset glass">
+      <div class="asset__preview"><img alt="" loading="lazy"></div>
+      <div class="asset__body">
+        <h4 class="asset__label"></h4>
+        <p class="asset__use"></p>
+        <div class="asset__download">
+          <select class="input asset__format" aria-label="Format"></select>
+          <a class="btn btn-primary asset__btn" download>Download</a>
+        </div>
+      </div>
+    </article>
+  </template>
+
+  <div class="toast glass glass-strong" role="status" aria-live="polite" data-toast hidden></div>
+
+</body>
+</html>

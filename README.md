@@ -8,6 +8,8 @@ messages and serves an admin inbox.
 | `public/` | The site: `index.html`, `main.js`, `styles.css`, `projects.json`, and the admin page (`admin.html`, `admin.js`, `admin.css`) |
 | `server/` | Bun server: static files, `POST /api/contact`, and the `/api/admin/*` endpoints |
 | `drizzle/` | SQL migrations, applied automatically on start |
+| `private/` | Pages that need an admin session (`assets.html`), never served as static files |
+| `brand-assets/` | The brand icons served by `/assets` (copied from `../devotion-assets`) |
 
 ## How it works
 
@@ -17,6 +19,13 @@ messages and serves an admin inbox.
 - **Admin**: `/admin`. Click "Email me a code" and a 6-digit code is sent to
   `ADMIN_EMAIL`. It lasts 10 minutes, allows 5 tries, and signing in gives a
   30-day session cookie. From there you can read, reply to and delete messages.
+
+- **Brand assets**: `/assets`, admin only (signed-out visitors are sent to sign in
+  and back). Guidelines, colours, typography and every icon, with downloads as SVG,
+  PNG (16 to 1024 px), ICO, ICNS, and a ZIP per project or of everything. PNGs, ICOs,
+  ICNSs and ZIPs are made from the SVGs on request (with sharp) and cached in memory.
+  To update the icons, change them in `../devotion-assets`, then run
+  `scripts/sync-brand-assets.sh` and commit `brand-assets/`.
 
 ## Develop
 

@@ -11,6 +11,8 @@ COPY server ./server
 COPY scripts ./scripts
 COPY drizzle ./drizzle
 COPY public ./public
+COPY private ./private
+COPY brand-assets ./brand-assets
 
 USER bun
 EXPOSE 3000
