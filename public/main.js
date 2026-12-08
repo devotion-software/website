@@ -103,8 +103,29 @@ if (!reducedMotion) {
 {
   const header = $('.site-header');
   const sync = () => header.classList.toggle('is-top', scrollY < 8);
-  addEventListener('scroll', sync, { passive: true });
+
+  // Reserve the large header's height, measured with animation off.
+  function reserve() {
+    const top = header.classList.contains('is-top');
+    header.classList.add('no-anim', 'is-top');
+    header.style.minHeight = '';
+    const h = header.offsetHeight;
+    header.classList.toggle('is-top', top);
+    header.offsetHeight; // apply the real state before animation comes back
+    header.classList.remove('no-anim');
+    header.style.minHeight = `${h}px`;
+  }
+
+  header.classList.add('shrinks');
   sync();
+  reserve();
+  addEventListener('scroll', sync, { passive: true });
+  let resizeTimer;
+  addEventListener('resize', () => {
+    clearTimeout(resizeTimer);
+    resizeTimer = setTimeout(reserve, 100);
+  });
+  document.fonts?.ready.then(reserve);
 }
 
 /* ---------- Projects ---------- */
