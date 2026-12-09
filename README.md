@@ -14,8 +14,11 @@ messages and serves an admin inbox.
 ## How it works
 
 - **Contact form**: posts to `/api/contact`. The message is saved to MariaDB and
-  emailed to `ADMIN_EMAIL`, with reply-to set to the sender. A hidden honeypot
-  field and a per-IP limit (5 per 10 minutes) keep spam down.
+  emailed to `ADMIN_EMAIL`, with reply-to set to the sender. Spam is kept down by a
+  hidden honeypot field, a per-IP limit (5 per 10 minutes), a signed form token the
+  page fetches with JavaScript (no token, or sending under 3 seconds after getting it,
+  is refused; see `server/spam.ts`), and a limit of 3 links per message. Set
+  `CONTACT_FORM_SECRET` in production so tokens survive restarts.
 - **Admin**: `/admin`. Click "Email me a code" and a 6-digit code is sent to
   `ADMIN_EMAIL`. It lasts 10 minutes, allows 5 tries, and signing in gives a
   30-day session cookie. From there you can read, reply to and delete messages.

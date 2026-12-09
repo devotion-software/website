@@ -257,6 +257,25 @@ const formError = $('[data-form-error]', form);
 const submitBtn = $('[data-submit]', form);
 const submitLabel = $('[data-submit-label]', form);
 
+// A signed token from the server, fetched once the visitor starts on the form.
+// Sending without one, or too soon after getting it, is treated as spam.
+let formToken = null;
+const getFormToken = () => (formToken ??= fetch('/api/contact/token')
+  .then(r => r.ok ? r.json() : Promise.reject(new Error('Something went wrong.')))
+  .then(data => data.token)
+  .catch(err => { formToken = null; throw err; }));
+
+form.addEventListener('focusin', () => getFormToken().catch(() => {}), { once: true });
+
+async function sendContact(d) {
+  const res = await fetch('/api/contact', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ ...d, token: await getFormToken() })
+  });
+  return { res, data: await res.json().catch(() => ({})) };
+}
+
 function showFormError(msg) {
   formError.textContent = msg;
   formError.hidden = !msg;
@@ -272,12 +291,15 @@ form.addEventListener('submit', async e => {
   submitBtn.disabled = true;
   submitLabel.textContent = 'Sending…';
   try {
-    const res = await fetch('/api/contact', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify(d)
-    });
-    const data = await res.json().catch(() => ({}));
+    let { res, data } = await sendContact(d);
+    if (data.code === 'token') {
+      // Expired, or the server restarted: get a fresh token and send once more. The
+      // server refuses a token used within 3 seconds of being issued, so wait that out.
+      formToken = null;
+      await getFormToken();
+      await new Promise(r => setTimeout(r, 3200));
+      ({ res, data } = await sendContact(d));
+    }
     if (!res.ok) throw new Error(data.error || 'Something went wrong.');
     $('[data-sent-name]', form).textContent = name.split(' ')[0] || 'there';
     form.dataset.sent = 'true';

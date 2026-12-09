@@ -3,6 +3,7 @@ import { resolve, sep } from 'node:path';
 import { db } from './db.ts';
 import { submissions } from './schema.ts';
 import { sendSubmissionEmail } from './email.ts';
+import { MAX_LINKS, checkFormToken, hasTooManyLinks, issueFormToken } from './spam.ts';
 import { assetDefaults, assetFile, assetZip, manifest } from './assets.ts';
 import {
   SESSION_COOKIE,
@@ -89,12 +90,18 @@ async function handleContact(req: Request, ip: string): Promise<Response> {
   // Honeypot: real visitors never see or fill this field.
   if (str(body.company)) return json({ ok: true });
 
+  // The page gets a signed token before sending; see spam.ts. 'token' tells it to get a new one and retry.
+  const token = checkFormToken(str(body.token));
+  if (token === 'invalid') return json({ error: 'The form expired. Please try again.', code: 'token' }, 400);
+  if (token === 'too-fast') return json({ error: 'That was quick! Please wait a moment and send it again.' }, 400);
+
   const name = str(body.name);
   const email = str(body.email);
   const message = str(body.message);
   if (!name || name.length > 200) return json({ error: 'Please enter your name.' }, 400);
   if (!EMAIL_RE.test(email) || email.length > 320) return json({ error: 'Please enter a valid email address.' }, 400);
   if (!message || message.length > 5000) return json({ error: 'Please enter a message (up to 5,000 characters).' }, 400);
+  if (hasTooManyLinks(message)) return json({ error: `Please include no more than ${MAX_LINKS} links.` }, 400);
 
   if (!contactLimit(ip)) return json({ error: 'Too many messages. Please try again later.' }, 429);
 
@@ -237,6 +244,7 @@ const server = Bun.serve({
         if (req.method !== 'GET' && !sameOrigin(req)) return json({ error: 'Forbidden.' }, 403);
         const ip = clientIp(req, server);
         if (pathname === '/api/contact' && req.method === 'POST') return await handleContact(req, ip);
+        if (pathname === '/api/contact/token' && req.method === 'GET') return json({ token: issueFormToken() });
         if (pathname.startsWith('/api/admin/')) return await handleAdmin(req, pathname, ip);
         return json({ error: 'Not found.' }, 404);
       }
