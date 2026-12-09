@@ -94,6 +94,9 @@ function assetCard(asset, defaults) {
   const card = template.content.firstElementChild.cloneNode(true);
   const box = $('.asset__preview', card);
   box.dataset.bg = asset.preview;
+  // The no-background and single-colour files are cropped to the ring and heart: show them
+  // at the scale of the tile previews (they cover 76 of the tile's 120 units).
+  if (/^(transparent|mono)-/.test(asset.variant)) box.dataset.tight = '';
   $('img', box).src = preview(asset.path);
   $('.asset__label', card).textContent = asset.label;
   $('.asset__use', card).textContent = asset.use;

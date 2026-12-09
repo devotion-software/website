@@ -65,7 +65,7 @@
 /* The no-background icon file has space around the ring and heart; this box is the ring
    and heart, and the image overflows it (as on the rest of the site). */
 .wordmark__icon { width: var(--h); height: var(--h); flex: none; }
-.wordmark__icon img { width: 150%; height: 150%; max-width: none; margin: -27.5% -25% -22.5%; }
+.wordmark__icon img { width: 100%; height: 100%; display: block; }
 .project__head .wordmark { padding: 0; background: none; box-shadow: none; color: var(--color-text); --h: 52px; }
 .wordmark__name { min-width: 0; }
 
@@ -117,6 +117,7 @@
 .asset { border-radius: var(--radius-card); overflow: hidden; display: grid; grid-template-rows: auto 1fr; }
 .asset__preview { aspect-ratio: 4 / 3; display: grid; place-items: center; }
 .asset__preview img { width: 56%; height: auto; aspect-ratio: 1; }
+.asset__preview[data-tight] img { width: calc(56% * 76 / 120); }
 .asset__preview[data-bg="light"] { background: #f7f6f6; }
 .asset__preview[data-bg="dark"] { background: #1e1b2e; }
 .asset__preview[data-bg="checker"] {

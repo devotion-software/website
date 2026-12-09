@@ -3,7 +3,7 @@
 
 const PROJECTS_URL = 'projects.json?v=5'; // bump when projects.json changes (CDN caches it)
 const DEFAULT_ACCENT = '#ec3013';
-const ICONS_VERSION = 3; // bump when a project logo in icons/ changes (CDN caches it)
+const ICONS_VERSION = 4; // bump when a project logo in icons/ changes (CDN caches it)
 
 const root = document.documentElement;
 const $ = (sel, el = document) => el.querySelector(sel);
