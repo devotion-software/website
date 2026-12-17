@@ -53,6 +53,24 @@
       "url": "https://wrappy.gift",
       "tags": ["Social"],
       "image": ""
+    },
+    {
+      "name": "Contentment",
+      "icon": "",
+      "highlight": "Content",
+      "description": "Click-to-edit CMS for existing websites",
+      "url": "#",
+      "tags": ["Developer tools"],
+      "image": ""
+    },
+    {
+      "name": "Delightbox",
+      "icon": "",
+      "highlight": "Delight",
+      "description": "Client galleries and print sales for photographers",
+      "url": "https://delightbox.app",
+      "tags": ["Business"],
+      "image": ""
     }
   ]
 }
