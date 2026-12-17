@@ -56,7 +56,7 @@
     },
     {
       "name": "Contentment",
-      "icon": "",
+      "icon": "contentment",
       "highlight": "Content",
       "description": "Click-to-edit CMS for existing websites",
       "url": "#",
@@ -65,7 +65,7 @@
     },
     {
       "name": "Delightbox",
-      "icon": "",
+      "icon": "delightbox",
       "highlight": "Delight",
       "description": "Client galleries and print sales for photographers",
       "url": "https://delightbox.app",
