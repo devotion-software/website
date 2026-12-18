@@ -5,6 +5,8 @@ import { submissions } from './schema.ts';
 import { sendSubmissionEmail } from './email.ts';
 import { MAX_LINKS, checkFormToken, hasTooManyLinks, issueFormToken } from './spam.ts';
 import { assetDefaults, assetFile, assetZip, manifest } from './assets.ts';
+import { handleMonitor } from './monitor/routes.ts';
+import { startMonitor } from './monitor/scheduler.ts';
 import {
   SESSION_COOKIE,
   clearedCookie,
@@ -159,6 +161,8 @@ async function handleAdmin(req: Request, path: string, ip: string): Promise<Resp
     return json({ submissions: rows });
   }
 
+  if (path === '/api/admin/monitor' || path.startsWith('/api/admin/monitor/')) return handleMonitor(req, path, () => readJson(req), json);
+
   if (path === '/api/admin/assets' && req.method === 'GET') return json({ ...manifest(), defaults: assetDefaults });
 
   if (path === '/api/admin/assets/file' && req.method === 'GET') {
@@ -196,12 +200,17 @@ function download(data: Buffer, type: string, filename: string, inline: boolean)
   return new Response(data, { headers });
 }
 
-/** /assets: the brand assets page. Without a session, go via the admin sign-in and come back. */
-async function serveAssetsPage(req: Request): Promise<Response> {
+/** Admin-only pages (/assets, /admin/monitor). Without a session, go via the admin sign-in and come back. */
+const PRIVATE_PAGES: Record<string, string> = {
+  '/assets': 'assets.html',
+  '/admin/monitor': 'monitor.html'
+};
+
+async function servePrivatePage(req: Request, path: string): Promise<Response> {
   if (!(await isValidSession(getCookie(req, SESSION_COOKIE)))) {
-    return new Response(null, { status: 302, headers: { ...SECURITY_HEADERS, location: '/admin?next=/assets', 'cache-control': 'no-store' } });
+    return new Response(null, { status: 302, headers: { ...SECURITY_HEADERS, location: `/admin?next=${path}`, 'cache-control': 'no-store' } });
   }
-  return new Response(Bun.file(resolve(PRIVATE_DIR, 'assets.html')), {
+  return new Response(Bun.file(resolve(PRIVATE_DIR, PRIVATE_PAGES[path]!)), {
     headers: {
       ...SECURITY_HEADERS,
       'content-type': 'text/html; charset=utf-8',
@@ -249,7 +258,8 @@ const server = Bun.serve({
         return json({ error: 'Not found.' }, 404);
       }
       if (req.method !== 'GET' && req.method !== 'HEAD') return new Response('Method not allowed', { status: 405 });
-      if (pathname === '/assets' || pathname === '/assets/') return await serveAssetsPage(req);
+      const page = pathname.replace(/(.)\/$/, '$1');
+      if (page in PRIVATE_PAGES) return await servePrivatePage(req, page);
       return await serveStatic(pathname);
     } catch (err) {
       console.error(`${req.method} ${pathname} failed:`, err);
@@ -261,3 +271,4 @@ const server = Bun.serve({
 });
 
 console.log(`Devotion Software running on http://localhost:${server.port}`);
+startMonitor();

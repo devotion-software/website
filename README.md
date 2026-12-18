@@ -6,9 +6,9 @@ messages and serves an admin inbox.
 | Path | What it is |
 | ---- | ---------- |
 | `public/` | The site: `index.html`, `main.js`, `styles.css`, `projects.json`, and the admin page (`admin.html`, `admin.js`, `admin.css`) |
-| `server/` | Bun server: static files, `POST /api/contact`, and the `/api/admin/*` endpoints |
+| `server/` | Bun server: static files, `POST /api/contact`, the `/api/admin/*` endpoints, and the monitor (`server/monitor/`) |
 | `drizzle/` | SQL migrations, applied automatically on start |
-| `private/` | Pages that need an admin session (`assets.html`), never served as static files |
+| `private/` | Pages that need an admin session (`assets.html`, `monitor.html`), never served as static files |
 | `brand-assets/` | The brand icons served by `/assets` (copied from `../devotion-assets`) |
 
 ## How it works
@@ -22,6 +22,27 @@ messages and serves an admin inbox.
 - **Admin**: `/admin`. Click "Email me a code" and a 6-digit code is sent to
   `ADMIN_EMAIL`. It lasts 10 minutes, allows 5 tries, and signing in gives a
   30-day session cookie. From there you can read, reply to and delete messages.
+
+- **Monitor**: `/admin/monitor`, admin only. Watches every project and alerts by
+  email (to `ADMIN_EMAIL`) and phone push (ntfy). Projects are added and edited on
+  the page; "Add the site's projects" fills in the list from `projects.json`.
+  - **Health**: each project's health URL is checked every minute. Any 2xx is up.
+    Two failures in a row send a "down" alert, and recovery sends another. Checks
+    are kept for 30 days for the uptime figures and the 24-hour strip. Apps using
+    [@devotion/monitor](https://github.com/devotion-software/monitor) with their
+    `MONITOR_TOKEN` saved on the project also show version, commit and each check.
+  - **Dependencies**: once a day each project's GitHub repo is read (`bun.lock`,
+    `package-lock.json`, `Cargo.lock`, or a bare `package.json`). Direct
+    dependencies are compared with the latest on npm and crates.io, and every
+    installed package is checked against [OSV.dev](https://osv.dev). New critical
+    or high vulnerabilities send an alert. This covers the desktop apps too.
+  - **Sentry**: unresolved issues and the last 24 hours of events, every 10 minutes.
+  - **Coolify**: each linked app's container status and recent deployments, every
+    5 minutes, plus whether the servers are reachable. A failed deploy sends an alert.
+    The project editor lists Coolify's apps and fills in their URL and repo.
+  - Settings are environment variables, all optional: see the Monitor section of
+    `.env.example`. "Send a test alert" checks email and push. The checks assume one
+    instance of the site; set `MONITOR_ENABLED=false` on any extra instance.
 
 - **Brand assets**: `/assets`, admin only (signed-out visitors are sent to sign in
   and back). Guidelines, colours, typography and every icon, with downloads as SVG,
@@ -45,6 +66,8 @@ messages and admin codes.
 
 After changing `server/schema.ts`, run `bun run db:generate` to create a migration.
 
+`bun test` runs the tests (the monitor's lockfile parsers).
+
 ## Deploy (Coolify)
 
 1. Set the app's build pack to **Dockerfile**. It listens on port **3000**.
@@ -54,6 +77,8 @@ After changing `server/schema.ts`, run `bun run db:generate` to create a migrati
    - `ADMIN_EMAIL=joe@devotion.software`
    - `RESEND_API_KEY`: from Resend, with `devotion.software` verified as a sending domain
    - `EMAIL_FROM`, e.g. `Devotion Software <hello@devotion.software>`
+   - For the monitor (optional): `SITE_URL`, `GITHUB_TOKEN`, `SENTRY_AUTH_TOKEN`,
+     `SENTRY_ORG`, `SENTRY_URL`, `COOLIFY_URL`, `COOLIFY_TOKEN`, `NTFY_URL`, `NTFY_TOKEN`
 4. Deploy. Migrations run before the server starts.
 
 ## Caching

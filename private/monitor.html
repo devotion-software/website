@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Monitor · Devotion Software</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;800&display=swap">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" media="(prefers-color-scheme: light)">
+  <link rel="icon" href="/favicon-dark.svg" type="image/svg+xml" media="(prefers-color-scheme: dark)">
+  <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="stylesheet" href="/styles.css?v=18">
+  <link rel="stylesheet" href="/admin.css?v=2">
+  <link rel="stylesheet" href="/monitor.css?v=1">
+  <script>
+    (function () {
+      var root = document.documentElement;
+      try {
+        root.dataset.theme = localStorage.getItem('ds-theme') ||
+          (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+        var accent = localStorage.getItem('ds-accent');
+        if (accent && accent !== 'rainbow') root.style.setProperty('--color-accent', accent);
+      } catch (e) {
+        root.dataset.theme = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      }
+    })();
+  </script>
+  <script src="/monitor.js?v=1" defer></script>
+</head>
+<body class="admin monitor-page">
+
+  <header class="site-header">
+    <div class="site-header__bar glass glass-strong">
+      <a href="/" class="brand">
+        <span class="brand__mark theme-pair" aria-hidden="true"><img class="theme-pair__light" src="/icons/devotion-transparent-light.svg?v=4" alt=""><img class="theme-pair__dark" src="/icons/devotion-transparent-dark.svg?v=4" alt=""></span>
+        <span><span class="hi">Dev</span>otion Software</span>
+      </a>
+      <span class="admin__tag">Monitor</span>
+      <nav class="admin__nav">
+        <a href="/admin" class="btn btn-ghost">Messages</a>
+        <a href="/assets" class="btn btn-ghost">Brand assets</a>
+        <button type="button" class="btn btn-ghost" data-logout>Sign out</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="monitor">
+
+    <section class="panel monitor-intro">
+      <div class="monitor-intro__head">
+        <div>
+          <p class="eyebrow">Admin</p>
+          <h1>Monitor</h1>
+          <p class="monitor-intro__summary" data-summary aria-live="polite">Loading…</p>
+        </div>
+        <div class="monitor-intro__actions">
+          <button type="button" class="btn btn-primary" data-add>Add project</button>
+          <button type="button" class="btn btn-ghost" data-run-all>Check all now</button>
+          <button type="button" class="btn btn-ghost" data-test-alert>Send a test alert</button>
+        </div>
+      </div>
+      <ul class="mon-integrations" data-integrations aria-label="Integrations"></ul>
+    </section>
+
+    <p class="contact-form__error monitor__error" role="alert" data-error hidden></p>
+
+    <section class="panel monitor-empty" data-empty hidden>
+      <h2>No projects yet</h2>
+      <p>Start with every project on the site, with the health URLs and GitHub repos already known, then fill in the rest.</p>
+      <div class="monitor-intro__actions">
+        <button type="button" class="btn btn-primary" data-import>Add the site's projects</button>
+        <button type="button" class="btn btn-ghost" data-add>Add one by hand</button>
+      </div>
+    </section>
+
+    <div class="mon-grid" data-grid aria-live="polite"></div>
+  </main>
+
+  <!-- One card per project -->
+  <template id="card-template">
+    <article class="mon-card glass">
+      <header class="mon-card__head">
+        <span class="mon-card__icon theme-pair" aria-hidden="true"><img class="theme-pair__light" alt=""><img class="theme-pair__dark" alt=""></span>
+        <div class="mon-card__title">
+          <h3 class="mon-card__name"></h3>
+          <p class="mon-card__meta"></p>
+        </div>
+        <span class="mon-pill"></span>
+      </header>
+      <div class="mon-strip" role="img"></div>
+      <dl class="mon-stats">
+        <div><dt>Uptime 24 h</dt><dd data-up24></dd></div>
+        <div><dt>7 days</dt><dd data-up7></dd></div>
+        <div><dt>Response</dt><dd data-ms></dd></div>
+      </dl>
+      <ul class="mon-lines"></ul>
+      <footer class="mon-card__foot">
+        <button type="button" class="btn btn-primary" data-details>Details</button>
+        <button type="button" class="btn btn-ghost" data-edit>Edit</button>
+        <span class="mon-card__order">
+          <button type="button" class="btn btn-ghost btn-icon" data-up aria-label="Move up">↑</button>
+          <button type="button" class="btn btn-ghost btn-icon" data-down aria-label="Move down">↓</button>
+        </span>
+      </footer>
+    </article>
+  </template>
+
+  <!-- Details -->
+  <dialog class="mon-dialog mon-dialog--wide" data-details-dialog aria-labelledby="details-title">
+    <div class="mon-dialog__inner">
+      <header class="mon-dialog__head">
+        <h2 id="details-title" data-details-title></h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close aria-label="Close">✕</button>
+      </header>
+      <div class="mon-dialog__body" data-details-body></div>
+    </div>
+  </dialog>
+
+  <!-- Add / edit -->
+  <dialog class="mon-dialog" data-edit-dialog aria-labelledby="edit-title">
+    <form class="mon-dialog__inner mon-form" data-edit-form novalidate>
+      <header class="mon-dialog__head">
+        <h2 id="edit-title" data-edit-title>Add project</h2>
+        <button type="button" class="btn btn-ghost btn-icon" data-close aria-label="Close">✕</button>
+      </header>
+
+      <div class="mon-form__grid">
+        <div class="field">
+          <label for="f-name">Name</label>
+          <input id="f-name" name="name" class="input" required maxlength="100" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-icon">Icon</label>
+          <select id="f-icon" name="icon" class="input"><option value="">None</option></select>
+        </div>
+
+        <div class="field mon-form__wide">
+          <label for="f-coolify">Coolify app</label>
+          <select id="f-coolify" name="coolifyUuid" class="input"><option value="">None</option></select>
+          <p class="mon-form__hint" data-coolify-hint>Choosing an app fills in an empty health URL and repo.</p>
+        </div>
+
+        <div class="field mon-form__wide">
+          <label for="f-health">Health URL</label>
+          <input id="f-health" name="healthUrl" class="input" type="url" maxlength="500" placeholder="https://example.com/health" autocomplete="off">
+          <p class="mon-form__hint">Checked every minute. Any 2xx answer is up. A <code>@devotion/monitor</code> endpoint with its token also shows version and checks.</p>
+        </div>
+        <div class="field mon-form__wide">
+          <label for="f-token">Health token (MONITOR_TOKEN)</label>
+          <input id="f-token" name="healthToken" class="input" type="password" maxlength="200" autocomplete="new-password">
+          <label class="mon-check" data-clear-token hidden><input type="checkbox" name="clearToken"> Remove the saved token</label>
+        </div>
+
+        <div class="field">
+          <label for="f-repo">GitHub repo</label>
+          <input id="f-repo" name="githubRepo" class="input" maxlength="200" placeholder="devotion-software/name" autocomplete="off">
+        </div>
+        <div class="field">
+          <label for="f-sentry">Sentry project</label>
+          <input id="f-sentry" name="sentryProject" class="input" maxlength="100" placeholder="project-slug" autocomplete="off">
+        </div>
+
+        <label class="mon-check mon-form__wide"><input type="checkbox" name="enabled" checked> Monitor this project</label>
+      </div>
+
+      <p class="contact-form__error" role="alert" data-edit-error hidden></p>
+
+      <footer class="mon-dialog__foot">
+        <button type="button" class="btn btn-ghost mon-form__delete" data-delete hidden>Delete project</button>
+        <button type="button" class="btn btn-ghost" data-close>Cancel</button>
+        <button type="submit" class="btn btn-primary">Save</button>
+      </footer>
+    </form>
+  </dialog>
+
+  <p class="mon-toast" role="status" data-toast hidden></p>
+
+</body>
+</html>

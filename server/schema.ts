@@ -1,4 +1,4 @@
-import { bigint, char, datetime, index, int, mysqlTable, text, varchar } from 'drizzle-orm/mysql-core';
+import { bigint, boolean, char, customType, datetime, index, int, mysqlTable, text, varchar } from 'drizzle-orm/mysql-core';
 import { sql } from 'drizzle-orm';
 
 const now = sql`CURRENT_TIMESTAMP`;
@@ -34,4 +34,72 @@ export const adminSessions = mysqlTable('admin_sessions', {
   tokenHash: char('token_hash', { length: 64 }).notNull().unique(),
   expiresAt: datetime('expires_at').notNull(),
   createdAt: datetime('created_at').notNull().default(now)
+});
+
+/* ---------- Monitor (/admin/monitor) ---------- */
+
+/** A JSON value stored as LONGTEXT. MariaDB's JSON type is LONGTEXT anyway, and this way it's parsed the same on MySQL. */
+const jsonText = <T>(name: string) =>
+  customType<{ data: T; driverData: string }>({
+    dataType: () => 'longtext',
+    toDriver: (v) => JSON.stringify(v),
+    fromDriver: (v) => JSON.parse(v) as T
+  })(name);
+
+/** The projects the monitor watches, edited on the admin page. */
+export const monitorProjects = mysqlTable('monitor_projects', {
+  id: bigint('id', { mode: 'number', unsigned: true }).autoincrement().primaryKey(),
+  name: varchar('name', { length: 100 }).notNull(),
+  /** Icon name in public/icons, e.g. `wrappy`. */
+  icon: varchar('icon', { length: 50 }),
+  /** URL checked every minute. Any 2xx is up; a @devotion/monitor endpoint also gives details. */
+  healthUrl: varchar('health_url', { length: 500 }),
+  /** Sent as `Authorization: Bearer` to unlock @devotion/monitor details. Never sent to the browser. */
+  healthToken: varchar('health_token', { length: 200 }),
+  /** `owner/name` on GitHub, scanned daily for dependency updates and vulnerabilities. */
+  githubRepo: varchar('github_repo', { length: 200 }),
+  sentryProject: varchar('sentry_project', { length: 100 }),
+  coolifyUuid: varchar('coolify_uuid', { length: 64 }),
+  enabled: boolean('enabled').notNull().default(true),
+  sortOrder: int('sort_order').notNull().default(0),
+  createdAt: datetime('created_at').notNull().default(now)
+});
+
+/** One row per health check. Kept for 30 days. */
+export const monitorChecks = mysqlTable(
+  'monitor_checks',
+  {
+    id: bigint('id', { mode: 'number', unsigned: true }).autoincrement().primaryKey(),
+    projectId: bigint('project_id', { mode: 'number', unsigned: true })
+      .notNull()
+      .references(() => monitorProjects.id, { onDelete: 'cascade' }),
+    checkedAt: datetime('checked_at').notNull().default(now),
+    /** ok, degraded or down. */
+    state: varchar('state', { length: 10 }).notNull(),
+    httpStatus: int('http_status'),
+    ms: int('ms'),
+    error: varchar('error', { length: 300 })
+  },
+  (t) => [index('monitor_checks_project_time_idx').on(t.projectId, t.checkedAt), index('monitor_checks_time_idx').on(t.checkedAt)]
+);
+
+/** The latest results for a project, and what has already been alerted. */
+export const monitorState = mysqlTable('monitor_state', {
+  projectId: bigint('project_id', { mode: 'number', unsigned: true })
+    .primaryKey()
+    .references(() => monitorProjects.id, { onDelete: 'cascade' }),
+  health: jsonText<unknown>('health'),
+  failCount: int('fail_count').notNull().default(0),
+  downSince: datetime('down_since'),
+  alertedDown: boolean('alerted_down').notNull().default(false),
+  deps: jsonText<unknown>('deps'),
+  depsCheckedAt: datetime('deps_checked_at'),
+  /** Critical and high vulnerabilities already alerted, as `id:package`. */
+  alertedVulns: jsonText<string[]>('alerted_vulns'),
+  sentry: jsonText<unknown>('sentry'),
+  sentryCheckedAt: datetime('sentry_checked_at'),
+  coolify: jsonText<unknown>('coolify'),
+  coolifyCheckedAt: datetime('coolify_checked_at'),
+  /** The failed Coolify deployment last alerted, so each one is alerted once. */
+  alertedDeployment: varchar('alerted_deployment', { length: 64 })
 });

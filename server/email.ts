@@ -38,6 +38,16 @@ export async function sendAdminCodeEmail(code: string): Promise<void> {
   await deliver({ to: ADMIN_EMAIL, subject, html, text }, `code: ${code}  (valid 10 min)`);
 }
 
+export async function sendMonitorAlertEmail(title: string, message: string, link: string): Promise<void> {
+  const text = `${message}\n\nSee the monitor: ${link}`;
+  const html = layout(`
+    <p style="margin:0 0 4px;font-size:13px;color:#6b6766;text-transform:uppercase;letter-spacing:0.06em;">Monitor</p>
+    <p style="margin:0 0 16px;font-size:20px;font-weight:700;">${esc(title)}</p>
+    <div style="white-space:pre-wrap;font-size:15px;line-height:1.6;">${esc(message)}</div>
+    <p style="margin:24px 0 0;"><a href="${esc(link)}" style="color:#ec3013;font-weight:600;">Open the monitor</a></p>`);
+  await deliver({ to: ADMIN_EMAIL, subject: title, html, text }, `${title}\n    ${message.replace(/\n/g, '\n    ')}`);
+}
+
 async function deliver(msg: Omit<Message, 'from'>, consoleBody: string): Promise<void> {
   const full: Message = { from: process.env.EMAIL_FROM || 'Devotion Software <no-reply@devotion.local>', ...msg };
   if (process.env.RESEND_API_KEY) await sendViaResend(full);
