@@ -90,8 +90,10 @@ After changing `server/schema.ts`, run `bun run db:generate` to create a migrati
      URL set to `https://devotion.software/health`.
    - For the monitor (optional): `SITE_URL`, `GITHUB_TOKEN`, `SENTRY_AUTH_TOKEN`,
      `SENTRY_ORG`, `SENTRY_URL`, `COOLIFY_URL`, `COOLIFY_TOKEN`, `NTFY_URL`, `NTFY_TOKEN`
-4. Set the app's health check path to `/health`, and turn on **Include Source
-   Commit in Build** so `SOURCE_COMMIT` reaches the container and `/health` shows it.
+4. Leave Coolify's own health check **off**: the Dockerfile's `HEALTHCHECK` asks
+   `/health` with Bun, because the image has no curl or wget for Coolify's check.
+   Turn on **Include Source Commit in Build** so `SOURCE_COMMIT` reaches the
+   container and `/health` shows it.
 5. Deploy. Migrations run before the server starts.
 
 ## Caching
