@@ -43,6 +43,37 @@ export interface SentryReport extends SentryCounts {
 
 const MAX_PROJECTS = 10;
 
+/*
+ * Sentry allows 5 requests a second on the issues endpoint, and "Check all now" (or the 10-minute
+ * schedule) asks for every project at once. So every request goes through one queue that sends at
+ * most one per INTERVAL_MS, and a 429 that still happens is retried after the wait Sentry asks for.
+ */
+const INTERVAL_MS = 250; // 4 a second, under Sentry's 5
+const RETRIES = 3;
+let nextSlot = 0;
+
+/** Waits for this request's turn in the queue. */
+function turn(): Promise<void> {
+  const now = Date.now();
+  const at = Math.max(now, nextSlot);
+  nextSlot = at + INTERVAL_MS;
+  return at > now ? Bun.sleep(at - now) : Promise.resolve();
+}
+
+async function sentryGet(url: string, token: string): Promise<Response> {
+  for (let attempt = 0; ; attempt++) {
+    await turn();
+    const res = await get(url, { headers: { authorization: `Bearer ${token}` } });
+    if (res.status !== 429 || attempt >= RETRIES) return res;
+    // Retry-After is in seconds; without it, wait a second, a little longer each time.
+    const after = Number(res.headers.get('retry-after'));
+    const waitMs = Number.isFinite(after) && after > 0 ? Math.min(after, 30) * 1000 : 1000 * (attempt + 1);
+    await res.body?.cancel();
+    nextSlot = Math.max(nextSlot, Date.now() + waitMs); // hold back the whole queue, not just this request
+    await Bun.sleep(waitMs);
+  }
+}
+
 /** The slugs in a project's Sentry field: `web, android ,ios` → ['web', 'android', 'ios']. */
 export function sentrySlugs(field: string | null | undefined): string[] {
   return [...new Set((field ?? '').split(/[\s,]+/).filter(Boolean))];
@@ -97,7 +128,7 @@ async function checkProject(projectSlug: string): Promise<SentryProjectReport> {
   const empty = { ...emptyCounts(), slug: projectSlug, url: projectUrl };
 
   const api = `${url}/api/0/projects/${encodeURIComponent(org!)}/${encodeURIComponent(projectSlug)}/issues/?query=${encodeURIComponent('is:unresolved')}&statsPeriod=24h&limit=100`;
-  const res = await get(api, { headers: { authorization: `Bearer ${token}` } });
+  const res = await sentryGet(api, token!);
   if (!res.ok) {
     // Sentry explains itself in `detail`; pass that on, since a 401/403 has several possible causes.
     const detail = await res
