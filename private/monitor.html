@@ -13,7 +13,7 @@
   <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
   <link rel="stylesheet" href="/styles.css?v=18">
   <link rel="stylesheet" href="/admin.css?v=2">
-  <link rel="stylesheet" href="/monitor.css?v=8">
+  <link rel="stylesheet" href="/monitor.css?v=9">
   <script>
     (function () {
       var root = document.documentElement;
@@ -27,7 +27,7 @@
       }
     })();
   </script>
-  <script src="/monitor.js?v=4" defer></script>
+  <script src="/monitor.js?v=5" defer></script>
 </head>
 <body class="admin monitor-page">
 
@@ -164,8 +164,8 @@
           <input id="f-repo" name="githubRepo" class="input" maxlength="200" placeholder="devotion-software/name" autocomplete="off">
         </div>
         <div class="field">
-          <label for="f-sentry">Sentry project</label>
-          <input id="f-sentry" name="sentryProject" class="input" maxlength="100" placeholder="project-slug" autocomplete="off">
+          <label for="f-sentry">Sentry projects</label>
+          <input id="f-sentry" name="sentryProject" class="input" maxlength="300" placeholder="web-slug, android-slug, ios-slug" autocomplete="off">
         </div>
 
         <label class="mon-check mon-form__wide"><input type="checkbox" name="enabled" checked> Monitor this project</label>

@@ -1,0 +1,1 @@
+ALTER TABLE `monitor_projects` MODIFY COLUMN `sentry_project` varchar(300);

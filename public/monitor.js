@@ -180,14 +180,20 @@ function cardLines(p) {
     }
   }
 
-  // Sentry
+  // Sentry: one line for all the app's Sentry projects, split by project when there are several.
   if (p.sentryProject && data.integrations.sentry) {
     const s = p.sentry;
+    const subs = s?.projects || [];
+    const names = shortNames(subs.map(x => x.slug));
+    const ok = subs.filter(x => !x.error);
+    const split = ok.length > 1 ? ` (${ok.map(x => `${names[x.slug]} ${x.more ? '100+' : x.unresolved}`).join(' · ')})` : '';
     if (!s) out.push(line('muted', 'Sentry not checked yet'));
     else if (s.error) out.push(line('warn', `Sentry: ${s.error}`));
-    else if (!s.unresolved) out.push(line('good', 'No unresolved Sentry issues'));
+    else if (!s.unresolved) out.push(line('good', `No unresolved Sentry issues${subs.length > 1 ? ` in ${subs.length} projects` : ''}`));
     else out.push(line(s.new24h ? 'bad' : s.events24h ? 'warn' : 'muted',
-      `${s.more ? '100+' : s.unresolved} unresolved Sentry ${s.unresolved === 1 && !s.more ? 'issue' : 'issues'}, ${plural(s.events24h, 'event')} today${s.new24h ? `, ${s.new24h} new` : ''}`));
+      `${s.more ? '100+' : s.unresolved} unresolved Sentry ${s.unresolved === 1 && !s.more ? 'issue' : 'issues'}, ${plural(s.events24h, 'event')} today${s.new24h ? `, ${s.new24h} new` : ''}${split}`));
+    // A project that couldn't be read, while the others could.
+    if (s && !s.error) for (const x of subs) if (x.error) out.push(line('warn', `Sentry ${names[x.slug]}: ${x.error}`));
   }
 
   // Coolify
@@ -475,6 +481,30 @@ function depsSections(d) {
   ];
 }
 
+/** Short names for an app's Sentry projects: availabliss-web, availabliss-ios → web, ios. */
+function shortNames(slugs) {
+  const names = Object.fromEntries(slugs.map(x => [x, x]));
+  if (slugs.length < 2) return names;
+  let prefix = slugs[0];
+  for (const x of slugs) while (!x.startsWith(prefix)) prefix = prefix.slice(0, -1);
+  prefix = prefix.slice(0, prefix.search(/[-_.][^-_.]*$/) + 1); // up to the last separator
+  if (prefix && slugs.every(x => x.length > prefix.length)) for (const x of slugs) names[x] = x.slice(prefix.length);
+  return names;
+}
+
+const countsText = s => `${s.more ? '100+' : s.unresolved} unresolved, ${plural(s.events24h, 'event')} and ${s.new24h} new in the last 24 hours`;
+const sentryLink = s => s.url ? el('a', { href: s.url, textContent: 'Open in Sentry', target: '_blank', rel: 'noopener' }) : '';
+
+function issuesTable(issues, names) {
+  if (!issues.length) return null;
+  return table(['Issue', 'Events today', 'Users', 'Last seen'], issues.map(i =>
+    el('tr', { className: i.level === 'fatal' || i.level === 'error' ? '' : 'is-muted' },
+      el('td', {},
+        el('a', { href: i.url, target: '_blank', rel: 'noopener', textContent: i.title }),
+        el('small', { textContent: ` ${names && i.project ? `${names[i.project]} · ` : ''}${i.shortId}${i.culprit ? ` · ${i.culprit}` : ''}` })),
+      td(i.events24h), td(i.users), td(ago(i.lastSeen)))));
+}
+
 function sentrySection(d) {
   const { project: p, sentry: s } = d;
   if (!data.integrations.sentry) return section('Sentry', null, note('Sentry isn\'t set up. Set SENTRY_AUTH_TOKEN and SENTRY_ORG.'));
@@ -482,16 +512,23 @@ function sentrySection(d) {
   const btn = runButton(p.id, 'sentry', 'Check now', d.running.includes('sentry'));
   if (!s) return section('Sentry', btn, note('Not checked yet.'));
   if (s.error) return section('Sentry', btn, el('p', { className: 'contact-form__error', textContent: s.error }));
-  const link = s.url ? el('a', { href: s.url, textContent: 'Open in Sentry', target: '_blank', rel: 'noopener' }) : '';
-  const summary = el('p', { className: 'mon-note' },
-    `${s.more ? '100+' : s.unresolved} unresolved, ${plural(s.events24h, 'event')} and ${s.new24h} new in the last 24 hours. Checked ${ago(s.checkedAt)}. `, link);
-  const top = s.top.length
-    ? table(['Issue', 'Events today', 'Users', 'Last seen'], s.top.map(i =>
-        el('tr', { className: i.level === 'fatal' || i.level === 'error' ? '' : 'is-muted' },
-          el('td', {}, el('a', { href: i.url, target: '_blank', rel: 'noopener', textContent: i.title }), el('small', { textContent: ` ${i.shortId}${i.culprit ? ` · ${i.culprit}` : ''}` })),
-          td(i.events24h), td(i.users), td(ago(i.lastSeen)))))
-    : null;
-  return section('Sentry', btn, summary, top);
+
+  // One Sentry project: its figures and busiest issues.
+  if (!s.projects) {
+    const summary = el('p', { className: 'mon-note' }, `${countsText(s)}. Checked ${ago(s.checkedAt)}. `, sentryLink(s));
+    return section('Sentry', btn, summary, issuesTable(s.top));
+  }
+
+  // Several: the totals and the busiest issues across them all, then each project's own figures.
+  const names = shortNames(s.projects.map(x => x.slug));
+  const summary = el('p', { className: 'mon-note' }, `All ${s.projects.length} projects: ${countsText(s)}. Checked ${ago(s.checkedAt)}.`);
+  const perProject = el('ul', { className: 'mon-sentry-projects' }, ...s.projects.map(x =>
+    el('li', {},
+      el('strong', { textContent: names[x.slug] }), ' ',
+      x.error
+        ? el('span', { className: 'contact-form__error', textContent: x.error })
+        : el('span', {}, `${countsText(x)}. `, sentryLink(x)))));
+  return section('Sentry', btn, summary, perProject, issuesTable(s.top, names));
 }
 
 function coolifySection(d) {

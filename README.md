@@ -40,6 +40,9 @@ messages and serves an admin inbox.
     installed package is checked against [OSV.dev](https://osv.dev). New critical
     or high vulnerabilities send an alert. This covers the desktop apps too.
   - **Sentry**: unresolved issues and the last 24 hours of events, every 10 minutes.
+    A project can list several Sentry projects, separated by commas (an app's web,
+    Android and iOS projects, say): the card adds them up and splits the count by
+    project, and Details shows each one.
   - **Coolify**: each linked app's container status and recent deployments, every
     5 minutes, plus whether the servers are reachable. A failed deploy sends an alert.
     The project editor lists Coolify's apps and fills in their URL and repo.

@@ -8,6 +8,7 @@ import { config, has } from './config.ts';
 import { coolifyApps, coolifyServers, getState, recentChecks, uptimeSummary, type Project } from './jobs.ts';
 import { runNow, running } from './scheduler.ts';
 import type { DepsReport } from './deps.ts';
+import { normaliseSentryField } from './sentry.ts';
 
 type Json = (body: unknown, status?: number) => Response;
 
@@ -70,8 +71,14 @@ function validate(body: Record<string, unknown>, creating: boolean): Fields | st
       if (!/^[\w.-]+\/[\w.-]+$/.test(repo)) return 'GitHub repo should look like owner/name.';
     }
     if (repo !== undefined) out.githubRepo = repo;
-    const sentry = optional('sentryProject', 100, /^[\w.-]+$/, 'Sentry project');
-    if (sentry !== undefined) out.sentryProject = sentry;
+    // One Sentry project or several (web, Android, iOS…), separated by commas or spaces.
+    const sentry = optional('sentryProject', 1000, undefined, 'Sentry projects');
+    if (sentry) {
+      const tidy = normaliseSentryField(sentry);
+      if ('error' in tidy) return tidy.error;
+      if (tidy.value.length > 300) return 'Those Sentry project names are too long together.';
+      out.sentryProject = tidy.value || null;
+    } else if (sentry !== undefined) out.sentryProject = sentry;
     const coolify = optional('coolifyUuid', 64, /^[\w-]+$/, 'Coolify app');
     if (coolify !== undefined) out.coolifyUuid = coolify;
     if ('enabled' in body) out.enabled = body.enabled !== false;

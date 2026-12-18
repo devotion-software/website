@@ -1,7 +1,13 @@
-/** Sentry: unresolved issues and the last 24 hours of events, per project. Read-only. */
+/**
+ * Sentry: unresolved issues and the last 24 hours of events. Read-only.
+ * A monitor project can name several Sentry projects (an app with web, Android and iOS projects, say):
+ * each is checked on its own, and the report adds them up and keeps each one's figures too.
+ */
 import { config, get } from './config.ts';
 
 export interface SentryIssue {
+  /** The Sentry project it's in, when the report covers several. */
+  project?: string;
   shortId: string;
   title: string;
   culprit: string;
@@ -13,24 +19,82 @@ export interface SentryIssue {
   url: string;
 }
 
-export interface SentryReport {
-  checkedAt: string;
+interface SentryCounts {
   error?: string;
   url?: string;
   unresolved: number;
-  /** True when there are more unresolved issues than were fetched (100). */
+  /** True when there are more unresolved issues than were fetched (100 a project). */
   more: boolean;
   events24h: number;
   new24h: number;
   top: SentryIssue[];
 }
 
-export async function checkSentry(projectSlug: string): Promise<SentryReport> {
-  const { url, org, token } = config.sentry;
+export interface SentryProjectReport extends SentryCounts {
+  slug: string;
+}
+
+/** The totals across every Sentry project. `error` is set only when none of them could be read. */
+export interface SentryReport extends SentryCounts {
+  checkedAt: string;
+  /** Each Sentry project's own figures, when there's more than one. */
+  projects?: SentryProjectReport[];
+}
+
+const MAX_PROJECTS = 10;
+
+/** The slugs in a project's Sentry field: `web, android ,ios` → ['web', 'android', 'ios']. */
+export function sentrySlugs(field: string | null | undefined): string[] {
+  return [...new Set((field ?? '').split(/[\s,]+/).filter(Boolean))];
+}
+
+/** Tidies the Sentry field from the edit form into `a,b,c`, or says what's wrong with it. */
+export function normaliseSentryField(field: string): { value: string } | { error: string } {
+  const slugs = sentrySlugs(field);
+  if (slugs.length > MAX_PROJECTS) return { error: `Up to ${MAX_PROJECTS} Sentry projects, please.` };
+  const bad = slugs.find((s) => !/^[\w.-]{1,100}$/.test(s));
+  if (bad) return { error: `"${bad.slice(0, 40)}" doesn't look like a Sentry project slug.` };
+  return { value: slugs.join(',') };
+}
+
+export async function checkSentry(field: string): Promise<SentryReport> {
   const checkedAt = new Date().toISOString();
+  const slugs = sentrySlugs(field);
+  const reports = await Promise.all(
+    slugs.map((slug) =>
+      checkProject(slug).catch(
+        (err): SentryProjectReport => ({ ...emptyCounts(), slug, error: err instanceof Error ? err.message : String(err) })
+      )
+    )
+  );
+  if (reports.length === 1) {
+    const { slug: _slug, ...only } = reports[0]!;
+    return { checkedAt, ...only };
+  }
+
+  const ok = reports.filter((r) => !r.error);
+  return {
+    checkedAt,
+    error: ok.length ? undefined : reports.map((r) => `${r.slug}: ${r.error}`).join(' · ').slice(0, 800),
+    unresolved: ok.reduce((n, r) => n + r.unresolved, 0),
+    more: ok.some((r) => r.more),
+    events24h: ok.reduce((n, r) => n + r.events24h, 0),
+    new24h: ok.reduce((n, r) => n + r.new24h, 0),
+    top: ok
+      .flatMap((r) => r.top)
+      .sort((a, b) => b.events24h - a.events24h)
+      .slice(0, 5),
+    projects: reports
+  };
+}
+
+const emptyCounts = (): SentryCounts => ({ unresolved: 0, more: false, events24h: 0, new24h: 0, top: [] });
+
+async function checkProject(projectSlug: string): Promise<SentryProjectReport> {
+  const { url, org, token } = config.sentry;
   // The web app lives on sentry.io even for EU (de.sentry.io) API hosts.
   const projectUrl = `${url.replace(/:\/\/(de|us)\./, '://')}/organizations/${encodeURIComponent(org!)}/projects/${encodeURIComponent(projectSlug)}/`;
-  const empty = { checkedAt, url: projectUrl, unresolved: 0, more: false, events24h: 0, new24h: 0, top: [] };
+  const empty = { ...emptyCounts(), slug: projectSlug, url: projectUrl };
 
   const api = `${url}/api/0/projects/${encodeURIComponent(org!)}/${encodeURIComponent(projectSlug)}/issues/?query=${encodeURIComponent('is:unresolved')}&statsPeriod=24h&limit=100`;
   const res = await get(api, { headers: { authorization: `Bearer ${token}` } });
@@ -54,6 +118,7 @@ export async function checkSentry(projectSlug: string): Promise<SentryReport> {
   const issues = (await res.json()) as any[];
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
   const parsed: SentryIssue[] = issues.map((i) => ({
+    project: projectSlug,
     shortId: i.shortId,
     title: String(i.title ?? '').slice(0, 200),
     culprit: String(i.culprit ?? '').slice(0, 200),
@@ -66,7 +131,7 @@ export async function checkSentry(projectSlug: string): Promise<SentryReport> {
   }));
 
   return {
-    checkedAt,
+    slug: projectSlug,
     url: projectUrl,
     unresolved: parsed.length,
     more: /rel="next"; results="true"/.test(res.headers.get('link') || ''),

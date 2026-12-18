@@ -207,3 +207,8 @@ select.input { appearance: auto; }
   font-size: var(--fs-btn); box-shadow: var(--shadow-lg);
   max-width: calc(100vw - 32px);
 }
+
+/* Details: each Sentry project of an app with several */
+.mon-sentry-projects { list-style: none; margin: 0 0 var(--space-3); padding: 0; display: grid; gap: 6px; font-size: var(--fs-sm); line-height: 1.5; }
+.mon-sentry-projects strong { font-weight: var(--font-strong-weight); }
+.mon-sentry-projects .contact-form__error { display: inline; }

@@ -76,7 +76,8 @@ export const monitorProjects = mysqlTable('monitor_projects', {
   versionUrl: varchar('version_url', { length: 500 }),
   /** `owner/name` on GitHub, scanned daily for dependency updates and vulnerabilities. */
   githubRepo: varchar('github_repo', { length: 200 }),
-  sentryProject: varchar('sentry_project', { length: 100 }),
+  /** One Sentry project slug, or several separated by commas (e.g. an app's web, Android and iOS projects). */
+  sentryProject: varchar('sentry_project', { length: 300 }),
   coolifyUuid: varchar('coolify_uuid', { length: 64 }),
   enabled: boolean('enabled').notNull().default(true),
   sortOrder: int('sort_order').notNull().default(0),
