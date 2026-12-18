@@ -34,9 +34,22 @@ export async function checkSentry(projectSlug: string): Promise<SentryReport> {
 
   const api = `${url}/api/0/projects/${encodeURIComponent(org!)}/${encodeURIComponent(projectSlug)}/issues/?query=${encodeURIComponent('is:unresolved')}&statsPeriod=24h&limit=100`;
   const res = await get(api, { headers: { authorization: `Bearer ${token}` } });
-  if (res.status === 404) return { ...empty, error: `Sentry has no project "${projectSlug}" in ${org}` };
-  if (res.status === 401 || res.status === 403) return { ...empty, error: 'Sentry refused the token (it needs project:read and event:read)' };
-  if (!res.ok) return { ...empty, error: `Sentry answered ${res.status}` };
+  if (!res.ok) {
+    // Sentry explains itself in `detail`; pass that on, since a 401/403 has several possible causes.
+    const detail = await res
+      .json()
+      .then((b: any) => (typeof b?.detail === 'string' ? b.detail : null))
+      .catch(() => null);
+    const host = new URL(url).host;
+    let error: string;
+    if (res.status === 404) error = `Sentry has no project "${projectSlug}" in ${org}`;
+    else if (res.status === 401)
+      error = `Sentry (${host}) didn't accept the token: check SENTRY_AUTH_TOKEN is the whole token, with no quotes or "Bearer"`;
+    else if (res.status === 403)
+      error = `Sentry (${host}) refused access to ${org}/${projectSlug}: check SENTRY_ORG is the org the token belongs to, SENTRY_URL is the org's region, and the token has project:read and event:read`;
+    else error = `Sentry (${host}) answered ${res.status}`;
+    return { ...empty, error: (detail ? `${error}. Sentry said: "${detail}"` : error).slice(0, 400) };
+  }
 
   const issues = (await res.json()) as any[];
   const dayAgo = Date.now() - 24 * 60 * 60 * 1000;
