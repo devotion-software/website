@@ -8,7 +8,15 @@ import { db } from '../db.ts';
 import { monitorChecks, monitorProjects, monitorState } from '../schema.ts';
 import { sendAlert } from './alerts.ts';
 import { has } from './config.ts';
-import { checkCoolify, listApps, listServers, type CoolifyServer } from './coolify.ts';
+import {
+  DEPLOY_MAX_MS,
+  checkCoolify,
+  deployExplainsFailure,
+  latestDeployment,
+  listApps,
+  listServers,
+  type CoolifyServer
+} from './coolify.ts';
 import { scanDeps, type DepsReport } from './deps.ts';
 import { checkHealth, type HealthResult } from './health.ts';
 import { checkSentry } from './sentry.ts';
@@ -45,11 +53,31 @@ function duration(ms: number): string {
 
 /* ---------- Health ---------- */
 
+/**
+ * Whether a failing check is down to a Coolify deploy of the app: one is queued or running, or ended in the
+ * last few minutes. Only for projects linked to a Coolify app, and only for the first 10 minutes of failing.
+ */
+async function failingFromDeploy(project: Project, state: State | null, now: Date): Promise<boolean> {
+  if (!project.coolifyUuid || !has.coolify()) return false;
+  const failingSince = state?.downSince ?? now;
+  if (now.getTime() - failingSince.getTime() > DEPLOY_MAX_MS) return false;
+  try {
+    return deployExplainsFailure(await latestDeployment(project.coolifyUuid), now.getTime());
+  } catch (err) {
+    console.error(`Monitor: couldn't ask Coolify about ${project.name}'s deploys:`, err);
+    return false;
+  }
+}
+
 export async function runHealth(project: Project): Promise<HealthResult | null> {
   if (!project.healthUrl) return null;
-  const result = await checkHealth(project.healthUrl, project.healthToken);
+  let result = await checkHealth(project.healthUrl, project.healthToken);
   const state = await getState(project.id);
   const now = new Date();
+
+  if (result.state === 'down' && (await failingFromDeploy(project, state, now))) {
+    result = { ...result, state: 'deploying', error: `Deploying${result.error ? `: ${result.error}` : ''}`.slice(0, 300) };
+  }
 
   await db.insert(monitorChecks).values({
     projectId: project.id,
@@ -60,7 +88,11 @@ export async function runHealth(project: Project): Promise<HealthResult | null> 
     error: result.error
   });
 
-  if (result.state === 'down') {
+  if (result.state === 'deploying') {
+    // Not counted towards an alert. Keep when the failing started, so a deploy that runs too long becomes downtime;
+    // and keep any earlier alert, so a deploy that fixes an outage still sends "back up".
+    await saveState(project.id, { health: result, downSince: state?.downSince ?? now });
+  } else if (result.state === 'down') {
     const failCount = (state?.failCount ?? 0) + 1;
     const downSince = state?.downSince ?? now;
     const alert = failCount >= FAILS_BEFORE_ALERT && !state?.alertedDown;
@@ -205,23 +237,24 @@ export async function pruneChecks(): Promise<void> {
   await db.delete(monitorChecks).where(lt(monitorChecks.checkedAt, new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)));
 }
 
-/** Uptime and a 24-hour strip of half-hour buckets, for every project at once. */
+/** Uptime and a 24-hour strip of half-hour buckets, for every project at once. Checks during a deploy aren't counted in uptime. */
 export async function uptimeSummary() {
   const day = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const week = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
   const [totals] = (await db.execute(sql`
     SELECT project_id AS projectId,
-      SUM(checked_at > ${day} AND state <> 'down') AS up24, SUM(checked_at > ${day}) AS n24,
-      SUM(state <> 'down') AS up7, COUNT(*) AS n7
+      SUM(checked_at > ${day} AND state IN ('ok', 'degraded')) AS up24, SUM(checked_at > ${day} AND state <> 'deploying') AS n24,
+      SUM(state IN ('ok', 'degraded')) AS up7, SUM(state <> 'deploying') AS n7
     FROM ${monitorChecks} WHERE checked_at > ${week} GROUP BY project_id`)) as unknown as [any[]];
 
   const [buckets] = (await db.execute(sql`
     SELECT project_id AS projectId, FLOOR(UNIX_TIMESTAMP(checked_at) / 1800) AS b,
-      ROUND(AVG(ms)) AS ms, SUM(state = 'down') AS down, SUM(state = 'degraded') AS degraded, COUNT(*) AS n
+      ROUND(AVG(ms)) AS ms, SUM(state = 'down') AS down, SUM(state = 'degraded') AS degraded,
+      SUM(state = 'deploying') AS deploying, COUNT(*) AS n
     FROM ${monitorChecks} WHERE checked_at > ${day} GROUP BY project_id, b`)) as unknown as [any[]];
 
-  const out = new Map<number, { uptime24h: number | null; uptime7d: number | null; strip: (null | { ms: number | null; down: number; degraded: number; n: number })[] }>();
+  const out = new Map<number, { uptime24h: number | null; uptime7d: number | null; strip: (null | { ms: number | null; down: number; degraded: number; deploying: number; n: number })[] }>();
   const nowBucket = Math.floor(Date.now() / 1000 / 1800);
   const ensure = (id: number) => {
     if (!out.has(id)) out.set(id, { uptime24h: null, uptime7d: null, strip: Array(48).fill(null) });
@@ -239,6 +272,7 @@ export async function uptimeSummary() {
       ms: b.ms == null ? null : Number(b.ms),
       down: Number(b.down),
       degraded: Number(b.degraded),
+      deploying: Number(b.deploying),
       n: Number(b.n)
     };
   }

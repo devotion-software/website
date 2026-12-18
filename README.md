@@ -27,7 +27,10 @@ messages and serves an admin inbox.
   email (to `ADMIN_EMAIL`) and phone push (ntfy). Projects are added and edited on
   the page; "Add the site's projects" fills in the list from `projects.json`.
   - **Health**: each project's health URL is checked every minute. Any 2xx is up.
-    Two failures in a row send a "down" alert, and recovery sends another. Checks
+    Two failures in a row send a "down" alert, and recovery sends another.
+    For a project linked to a Coolify app, a failure while that app is deploying
+    (or in the 5 minutes after) is recorded as "deploying": it isn't counted in
+    uptime and doesn't alert, unless the failing lasts more than 10 minutes. Checks
     are kept for 30 days for the uptime figures and the 24-hour strip. Apps using
     [@devotion/monitor](https://github.com/devotion-software/monitor) with their
     `MONITOR_TOKEN` saved on the project also show version, commit and each check.

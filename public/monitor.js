@@ -89,6 +89,7 @@ function stateOf(p) {
   if (!p.healthUrl) return { key: 'none', label: 'No health URL' };
   if (!p.health) return { key: 'pending', label: 'Not checked yet' };
   if (p.health.state === 'down') return { key: 'down', label: p.failCount > 1 ? 'Down' : 'Failing' };
+  if (p.health.state === 'deploying') return { key: 'deploying', label: 'Deploying' };
   if (p.health.state === 'degraded') return { key: 'degraded', label: 'Degraded' };
   return { key: 'ok', label: 'Up' };
 }
@@ -128,8 +129,12 @@ function stripSegments(p) {
     let cls = 'none';
     let label = 'No checks';
     if (b) {
-      cls = b.down ? (b.down === b.n ? 'down' : 'partial') : b.degraded ? 'degraded' : 'ok';
-      label = b.down ? `${plural(b.down, 'failed check')} of ${b.n}` : b.degraded ? 'Degraded' : `Up, ${ms(b.ms)} average`;
+      cls = b.down ? (b.down === b.n ? 'down' : 'partial') : b.deploying ? 'deploying' : b.degraded ? 'degraded' : 'ok';
+      label = b.down
+        ? `${plural(b.down, 'failed check')} of ${b.n}`
+        : b.deploying
+          ? `Deploying (${plural(b.deploying, 'check')} not counted)`
+          : b.degraded ? 'Degraded' : `Up, ${ms(b.ms)} average`;
     }
     const at = minsAgo ? `${minsAgo >= 60 ? `${minsAgo / 60} h` : `${minsAgo} min`} ago` : 'last 30 min';
     return el('span', { className: `mon-strip__seg is-${cls}`, title: `${at}: ${label}` });
@@ -147,6 +152,7 @@ function cardLines(p) {
 
   // Health error
   if (p.health?.error && p.health.state === 'down') out.push(line('bad', p.health.error));
+  if (p.health?.state === 'deploying') out.push(line('muted', `${p.health.error}. Not counted as downtime.`));
 
   // Dependencies
   if (p.githubRepo) {
@@ -247,6 +253,7 @@ function renderSummary(projects) {
   const count = k => states.filter(s => s.key === k).length;
   const parts = [];
   if (count('down')) parts.push(`${count('down')} down`);
+  if (count('deploying')) parts.push(`${count('deploying')} deploying`);
   if (count('degraded')) parts.push(`${count('degraded')} degraded`);
   if (count('ok')) parts.push(`${count('ok')} up`);
   const vulns = projects.reduce((n, p) => n + (p.deps?.counts?.critical ?? 0) + (p.deps?.counts?.high ?? 0), 0);

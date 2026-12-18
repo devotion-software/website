@@ -4,7 +4,8 @@
  */
 import { USER_AGENT, errorText } from './config.ts';
 
-export type HealthState = 'ok' | 'degraded' | 'down';
+/** `deploying`: failing while Coolify deploys the app. Set by jobs.ts, never by checkHealth. */
+export type HealthState = 'ok' | 'degraded' | 'down' | 'deploying';
 
 export interface HealthResult {
   state: HealthState;

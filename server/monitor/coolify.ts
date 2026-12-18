@@ -72,6 +72,48 @@ export async function listServers(): Promise<CoolifyServer[]> {
   }));
 }
 
+function toDeployment(d: any): CoolifyDeployment {
+  return {
+    uuid: String(d.deployment_uuid),
+    status: String(d.status),
+    commit: d.commit ? String(d.commit).slice(0, 40) : null,
+    message: d.commit_message ? String(d.commit_message).split('\n')[0]!.slice(0, 200) : null,
+    createdAt: d.created_at,
+    updatedAt: d.updated_at,
+    url: d.deployment_url ? `${config.coolify.url}${String(d.deployment_url).startsWith('/') ? '' : '/'}${d.deployment_url}` : null
+  };
+}
+
+/** The app's most recent deployment, or null. */
+export async function latestDeployment(uuid: string): Promise<CoolifyDeployment | null> {
+  const res = await api<{ deployments?: any[] }>(`/deployments/applications/${encodeURIComponent(uuid)}?take=1`);
+  const d = res.deployments?.[0];
+  return d ? toDeployment(d) : null;
+}
+
+/* ---------- Deploys and downtime ---------- */
+
+/** After a deploy ends, failures this soon afterwards still count as the deploy (the new container starting). */
+export const DEPLOY_GRACE_MS = 5 * 60_000;
+/** A deploy that keeps an app failing longer than this is downtime after all. */
+export const DEPLOY_MAX_MS = 10 * 60_000;
+
+/** Coolify's timestamps are UTC; one without a zone would otherwise be read as local time. */
+export function parseCoolifyTime(value: string | null | undefined): number | null {
+  if (!value) return null;
+  const iso = /[zZ]|[+-]\d\d:?\d\d$/.test(value) ? value : `${value.replace(' ', 'T')}Z`;
+  const t = Date.parse(iso);
+  return Number.isNaN(t) ? null : t;
+}
+
+/** Whether this deployment explains a failing health check at `now`: it's queued or running, or ended within the grace period. */
+export function deployExplainsFailure(dep: Pick<CoolifyDeployment, 'status' | 'createdAt' | 'updatedAt'> | null, now: number): boolean {
+  if (!dep) return false;
+  if (dep.status === 'queued' || dep.status === 'in_progress') return true;
+  const ended = parseCoolifyTime(dep.updatedAt) ?? parseCoolifyTime(dep.createdAt);
+  return ended !== null && now - ended >= -60_000 && now - ended <= DEPLOY_GRACE_MS;
+}
+
 /** `apps` is the full list, fetched once per round and shared by every project. */
 export async function checkCoolify(uuid: string, apps: CoolifyApp[]): Promise<CoolifyReport> {
   const checkedAt = new Date().toISOString();
@@ -80,15 +122,7 @@ export async function checkCoolify(uuid: string, apps: CoolifyApp[]): Promise<Co
 
   const [state, health] = (app.status || '').split(':');
   const res = await api<{ deployments?: any[] }>(`/deployments/applications/${encodeURIComponent(uuid)}?take=5`);
-  const deployments = (res.deployments ?? []).map((d) => ({
-    uuid: String(d.deployment_uuid),
-    status: String(d.status),
-    commit: d.commit ? String(d.commit).slice(0, 40) : null,
-    message: d.commit_message ? String(d.commit_message).split('\n')[0]!.slice(0, 200) : null,
-    createdAt: d.created_at,
-    updatedAt: d.updated_at,
-    url: d.deployment_url ? `${config.coolify.url}${String(d.deployment_url).startsWith('/') ? '' : '/'}${d.deployment_url}` : null
-  }));
+  const deployments = (res.deployments ?? []).map(toDeployment);
   return {
     checkedAt,
     app,
