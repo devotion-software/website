@@ -2,18 +2,19 @@
  * Runs the monitor's jobs in the background. One tick a minute:
  *   health     every minute
  *   Coolify    every 5 minutes
+ *   version    every 5 minutes
  *   Sentry     every 10 minutes
  *   deps       once a day per project, judged by when it last ran, so restarts don't rescan
  *   pruning    once a day
  * Assumes a single instance of the site, like the rate limiters do.
  */
 import { config } from './config.ts';
-import { enabledProjects, getState, pruneChecks, runCoolify, runDeps, runHealth, runSentry, type Project } from './jobs.ts';
+import { enabledProjects, getState, pruneChecks, runCoolify, runDeps, runHealth, runSentry, runVersion, type Project } from './jobs.ts';
 
 const MINUTE = 60_000;
 const DEPS_EVERY = 24 * 60 * MINUTE;
 
-const last = { coolify: 0, sentry: 0, prune: 0 };
+const last = { coolify: 0, sentry: 0, version: 0, prune: 0 };
 /** Jobs in progress, so a slow one isn't started again on top of itself. Keyed like `health` or `deps:3`. */
 export const running = new Set<string>();
 
@@ -33,6 +34,7 @@ export const runNow = {
   health: (p: Project) => once(`health:${p.id}`, () => runHealth(p)),
   deps: (p: Project) => once(`deps:${p.id}`, () => runDeps(p)),
   sentry: (p: Project) => once(`sentry:${p.id}`, () => runSentry(p)),
+  version: (p: Project) => once(`version:${p.id}`, () => runVersion(p)),
   coolify: (projects: Project[]) => once('coolify', () => runCoolify(projects))
 };
 
@@ -45,6 +47,10 @@ async function tick(): Promise<void> {
   if (now - last.coolify >= 5 * MINUTE) {
     last.coolify = now;
     void runNow.coolify(projects);
+  }
+  if (now - last.version >= 5 * MINUTE) {
+    last.version = now;
+    void Promise.all(projects.map((p) => runNow.version(p)));
   }
   if (now - last.sentry >= 10 * MINUTE) {
     last.sentry = now;

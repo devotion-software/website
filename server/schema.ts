@@ -56,6 +56,8 @@ export const monitorProjects = mysqlTable('monitor_projects', {
   healthUrl: varchar('health_url', { length: 500 }),
   /** Sent as `Authorization: Bearer` to unlock @devotion/monitor details. Never sent to the browser. */
   healthToken: varchar('health_token', { length: 200 }),
+  /** URL answering JSON with a `version` field: the version that's live, shown on the page. */
+  versionUrl: varchar('version_url', { length: 500 }),
   /** `owner/name` on GitHub, scanned daily for dependency updates and vulnerabilities. */
   githubRepo: varchar('github_repo', { length: 200 }),
   sentryProject: varchar('sentry_project', { length: 100 }),
@@ -100,6 +102,9 @@ export const monitorState = mysqlTable('monitor_state', {
   sentryCheckedAt: datetime('sentry_checked_at'),
   coolify: jsonText<unknown>('coolify'),
   coolifyCheckedAt: datetime('coolify_checked_at'),
+  /** The last answer from the project's version URL. */
+  version: jsonText<unknown>('version'),
+  versionCheckedAt: datetime('version_checked_at'),
   /** The failed Coolify deployment last alerted, so each one is alerted once. */
   alertedDeployment: varchar('alerted_deployment', { length: 64 })
 });

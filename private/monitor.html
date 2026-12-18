@@ -27,7 +27,7 @@
       }
     })();
   </script>
-  <script src="/monitor.js?v=2" defer></script>
+  <script src="/monitor.js?v=3" defer></script>
 </head>
 <body class="admin monitor-page">
 
@@ -151,6 +151,12 @@
           <label for="f-token">Health token (MONITOR_TOKEN)</label>
           <input id="f-token" name="healthToken" class="input" type="password" maxlength="200" autocomplete="new-password">
           <label class="mon-check" data-clear-token hidden><input type="checkbox" name="clearToken"> Remove the saved token</label>
+        </div>
+
+        <div class="field mon-form__wide">
+          <label for="f-version">Version URL</label>
+          <input id="f-version" name="versionUrl" class="input" type="url" maxlength="500" placeholder="https://example.com/version.json" autocomplete="off">
+          <p class="mon-form__hint">Any URL that answers JSON with a <code>version</code> field, e.g. a Tauri updater's <code>latest.json</code>. Checked every 5 minutes, and the version is shown on the card. The health token is only sent to it when it's on the same site as the health URL.</p>
         </div>
 
         <div class="field">

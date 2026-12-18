@@ -31,6 +31,8 @@ const post = (path, body = {}) => api(path, { method: 'POST', body: JSON.stringi
 /* ---------- Formatting ---------- */
 
 const pct = v => (v == null ? '–' : v >= 0.9995 ? '100%' : `${(Math.floor(v * 1000) / 10).toFixed(1)}%`);
+/** `1.2.3` → `v1.2.3`; a version that already starts with v is left alone. */
+const vText = v => (/^v/i.test(v) ? v : `v${v}`);
 const ms = v => (v == null ? '–' : v >= 1000 ? `${(v / 1000).toFixed(1)} s` : `${v} ms`);
 const plural = (n, one, many = one + 's') => `${n} ${n === 1 ? one : many}`;
 
@@ -154,6 +156,12 @@ function cardLines(p) {
   if (p.health?.error && p.health.state === 'down') out.push(line('bad', p.health.error));
   if (p.health?.state === 'deploying') out.push(line('muted', `${p.health.error}. Not counted as downtime.`));
 
+  // Version
+  const v = p.versionUrl ? p.version : null;
+  if (v?.error) out.push(line('warn', `Version: ${v.error}`, v.url));
+  else if (v?.changedAt && Date.now() - new Date(v.changedAt).getTime() < 24 * 60 * 60 * 1000)
+    out.push(line('good', `Updated to ${vText(v.version)} ${ago(v.changedAt)}${v.previous ? ` (was ${vText(v.previous)})` : ''}`));
+
   // Dependencies
   if (p.githubRepo) {
     const d = p.deps;
@@ -213,9 +221,11 @@ function renderCard(p, i, list) {
 
   $('.mon-card__name', card).textContent = p.name;
   const d = p.health?.details;
+  // The version URL's answer wins; otherwise what a @devotion/monitor health endpoint reports.
+  const version = p.version?.version ?? d?.version;
   $('.mon-card__meta', card).textContent = [
     p.healthUrl ? host(p.healthUrl) : null,
-    d?.version ? `v${d.version}` : null,
+    version ? vText(version) : null,
     d?.commit ? d.commit.slice(0, 7) : null,
     p.health ? `checked ${ago(p.health.checkedAt)}` : null
   ].filter(Boolean).join(' · ') || 'Not checked';
@@ -393,6 +403,22 @@ function healthSection(d) {
   return section('Health', runButton(p.id, 'health', 'Check now', running), ...content);
 }
 
+function versionSection(d) {
+  const { project: p, version: v } = d;
+  if (!p.versionUrl) return section('Version', null, note('No version URL. Add one that answers JSON with a "version" field to show the live version.'));
+  const btn = runButton(p.id, 'version', 'Check now', d.running.includes('version'));
+  if (!v || v.url !== p.versionUrl) return section('Version', btn, note('Not checked yet.'));
+  const facts = [
+    ['URL', el('a', { href: v.url, textContent: v.url, target: '_blank', rel: 'noopener' })],
+    ['Version', v.version ? vText(v.version) : '–'],
+    ['Checked', `${when(v.checkedAt)} (${ago(v.checkedAt)})`]
+  ];
+  if (v.changedAt) facts.push(['Last change', `${v.previous ? `${vText(v.previous)} → ${vText(v.version)}, ` : ''}${when(v.changedAt)} (${ago(v.changedAt)})`]);
+  return section('Version', btn,
+    el('dl', { className: 'mon-facts' }, ...facts.flatMap(([k, val]) => [el('dt', { textContent: k }), el('dd', {}, val)])),
+    v.error ? el('p', { className: 'contact-form__error', textContent: `${v.error}${v.version ? '. Showing the last version read.' : ''}` }) : null);
+}
+
 const SEVERITY_LABEL = { critical: 'Critical', high: 'High', moderate: 'Moderate', low: 'Low', unknown: 'Unknown', notice: 'Notice' };
 
 function depsSections(d) {
@@ -491,7 +517,7 @@ async function refreshDetails() {
   $('[data-details-title]').textContent = d.project.name;
   const body = $('[data-details-body]');
   const scroll = body.scrollTop;
-  body.replaceChildren(healthSection(d), ...depsSections(d), sentrySection(d), coolifySection(d));
+  body.replaceChildren(healthSection(d), versionSection(d), ...depsSections(d), sentrySection(d), coolifySection(d));
   body.scrollTop = scroll;
   if (d.running.length) detailsTimer = setTimeout(() => refreshDetails().catch(() => {}), 4000);
 }
@@ -564,6 +590,7 @@ async function openEdit(p) {
   f.sentryProject.value = p?.sentryProject ?? '';
   f.enabled.checked = p ? p.enabled : true;
   f.healthToken.value = '';
+  f.versionUrl.value = p?.versionUrl ?? '';
   f.healthToken.placeholder = p?.hasToken ? 'Saved. Type a new one to replace it.' : 'Optional';
   $('[data-clear-token]').hidden = !p?.hasToken;
   // Set the Coolify value first, so loading the list keeps it.
@@ -582,6 +609,7 @@ form.addEventListener('submit', async e => {
     name: f.name.value,
     icon: f.icon.value,
     healthUrl: f.healthUrl.value,
+    versionUrl: f.versionUrl.value,
     githubRepo: f.githubRepo.value,
     sentryProject: f.sentryProject.value,
     coolifyUuid: f.coolifyUuid.value,
@@ -636,7 +664,7 @@ $('[data-import]').addEventListener('click', e => busy(e.currentTarget, async ()
 $('[data-run-all]').addEventListener('click', e => busy(e.currentTarget, async () => {
   await post('/run-all');
   await load();
-  showToast('Checked health, Sentry and Coolify.');
+  showToast('Checked health, versions, Sentry and Coolify.');
 }));
 
 $('[data-test-alert]').addEventListener('click', e => busy(e.currentTarget, async () => {

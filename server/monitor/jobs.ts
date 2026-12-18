@@ -20,6 +20,7 @@ import {
 import { scanDeps, type DepsReport } from './deps.ts';
 import { checkHealth, type HealthResult } from './health.ts';
 import { checkSentry } from './sentry.ts';
+import { checkVersion, tokenFor, type VersionReport } from './version.ts';
 
 export type Project = typeof monitorProjects.$inferSelect;
 export type State = typeof monitorState.$inferSelect;
@@ -118,6 +119,20 @@ export async function runHealth(project: Project): Promise<HealthResult | null> 
     }
   }
   return result;
+}
+
+/* ---------- Version ---------- */
+
+export async function runVersion(project: Project): Promise<VersionReport | null> {
+  if (!project.versionUrl) return null;
+  const state = await getState(project.id);
+  const report = await checkVersion(
+    project.versionUrl,
+    tokenFor(project.versionUrl, project.healthUrl, project.healthToken),
+    (state?.version as VersionReport | null) ?? null
+  );
+  await saveState(project.id, { version: report, versionCheckedAt: new Date(report.checkedAt) });
+  return report;
 }
 
 /* ---------- Dependencies ---------- */

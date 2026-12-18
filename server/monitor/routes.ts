@@ -20,7 +20,7 @@ function publicProject(p: Project) {
 }
 
 function jobsRunning(id: number): string[] {
-  return ['health', 'deps', 'sentry'].filter((j) => running.has(`${j}:${id}`));
+  return ['health', 'deps', 'sentry', 'version'].filter((j) => running.has(`${j}:${id}`));
 }
 
 function emailMode(): string {
@@ -56,6 +56,11 @@ function validate(body: Record<string, unknown>, creating: boolean): Fields | st
       if (healthUrl) new URL(healthUrl);
       out.healthUrl = healthUrl;
     }
+    const versionUrl = optional('versionUrl', 500, /^https?:\/\/[^\s]+$/i, 'Version URL');
+    if (versionUrl !== undefined) {
+      if (versionUrl) new URL(versionUrl);
+      out.versionUrl = versionUrl;
+    }
     // The token is write-only: absent keeps it, an empty string clears it.
     const token = optional('healthToken', 200, /^\S+$/, 'Health token');
     if (token !== undefined) out.healthToken = token;
@@ -71,7 +76,7 @@ function validate(body: Record<string, unknown>, creating: boolean): Fields | st
     if (coolify !== undefined) out.coolifyUuid = coolify;
     if ('enabled' in body) out.enabled = body.enabled !== false;
   } catch (msg) {
-    return typeof msg === 'string' ? msg : 'Health URL must be a full http(s) address.';
+    return typeof msg === 'string' ? msg : 'Health and version URLs must be full http(s) addresses.';
   }
   return out;
 }
@@ -144,6 +149,7 @@ export async function handleMonitor(req: Request, path: string, readJson: () => 
           deps: deps ? { checkedAt: deps.checkedAt, error: deps.error, branch: deps.branch, counts: deps.counts } : null,
           sentry: s?.sentry ?? null,
           coolify: s?.coolify ?? null,
+          version: s?.version ?? null,
           running: jobsRunning(p.id)
         };
       })
@@ -199,7 +205,12 @@ export async function handleMonitor(req: Request, path: string, readJson: () => 
 
   if (sub === '/run-all' && method === 'POST') {
     const projects = (await db.select().from(monitorProjects)).filter((p) => p.enabled);
-    await Promise.all([...projects.map((p) => runNow.health(p)), ...projects.map((p) => runNow.sentry(p)), runNow.coolify(projects)]);
+    await Promise.all([
+      ...projects.map((p) => runNow.health(p)),
+      ...projects.map((p) => runNow.version(p)),
+      ...projects.map((p) => runNow.sentry(p)),
+      runNow.coolify(projects)
+    ]);
     return json({ ok: true });
   }
 
@@ -211,6 +222,7 @@ export async function handleMonitor(req: Request, path: string, readJson: () => 
     if (m[2] && method === 'POST') {
       const job = str((await readJson())?.job);
       if (job === 'health') await runNow.health(project);
+      else if (job === 'version') await runNow.version(project);
       else if (job === 'sentry') await runNow.sentry(project);
       else if (job === 'coolify') await runNow.coolify([project]);
       // A dependency scan can take a minute or two: start it and let the page poll.
@@ -226,6 +238,7 @@ export async function handleMonitor(req: Request, path: string, readJson: () => 
         health: state?.health ?? null,
         deps: state?.deps ?? null,
         sentry: state?.sentry ?? null,
+        version: state?.version ?? null,
         coolify: state?.coolify ?? null,
         checks,
         running: jobsRunning(project.id)
@@ -258,6 +271,7 @@ async function kickOff(p: Project, before?: Project): Promise<void> {
   const changed = (k: keyof Project) => !before || before[k] !== p[k];
   const jobs: Promise<unknown>[] = [];
   if (p.healthUrl && (changed('healthUrl') || changed('healthToken') || changed('enabled'))) jobs.push(runNow.health(p));
+  if (p.versionUrl && (changed('versionUrl') || changed('healthToken') || changed('enabled'))) jobs.push(runNow.version(p));
   if (p.sentryProject && (changed('sentryProject') || changed('enabled'))) jobs.push(runNow.sentry(p));
   if (p.coolifyUuid && (changed('coolifyUuid') || changed('enabled'))) jobs.push(runNow.coolify([p]));
   if (p.githubRepo && (changed('githubRepo') || changed('enabled'))) jobs.push(runNow.deps(p));
