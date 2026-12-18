@@ -223,12 +223,21 @@ function renderCard(p, i, list) {
   const d = p.health?.details;
   // The version URL's answer wins; otherwise what a @devotion/monitor health endpoint reports.
   const version = p.version?.version ?? d?.version;
-  $('.mon-card__meta', card).textContent = [
+  // Separate items that wrap onto a second line rather than being cut off.
+  const commit = d?.commit
+    ? (p.githubRepo
+      ? el('a', { href: `https://github.com/${p.githubRepo}/commit/${d.commit}`, target: '_blank', rel: 'noopener', title: d.commit, className: 'mon-commit' }, d.commit.slice(0, 7))
+      : el('span', { title: d.commit, className: 'mon-commit' }, d.commit.slice(0, 7)))
+    : null;
+  const meta = [
     p.healthUrl ? host(p.healthUrl) : null,
     version ? vText(version) : null,
-    d?.commit ? d.commit.slice(0, 7) : null,
+    commit,
     p.health ? `checked ${ago(p.health.checkedAt)}` : null
-  ].filter(Boolean).join(' · ') || 'Not checked';
+  ].filter(Boolean);
+  $('.mon-card__meta', card).replaceChildren(
+    ...(meta.length ? meta : ['Not checked']).map(m => el('span', { className: 'mon-card__meta-item' }, m))
+  );
 
   const pill = $('.mon-pill', card);
   pill.textContent = st.label;
