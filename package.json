@@ -15,6 +15,8 @@
     "db:studio": "bun --bun drizzle-kit studio"
   },
   "dependencies": {
+    "@devotion/monitor": "github:devotion-software/monitor#v1.0.0",
+    "@simplewebauthn/server": "^14.2.1",
     "drizzle-orm": "^0.45.4",
     "mysql2": "^3.24.5",
     "nodemailer": "^10.1.0",

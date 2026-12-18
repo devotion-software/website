@@ -13,7 +13,7 @@
   <link rel="icon" href="favicon-32.png" sizes="32x32" type="image/png">
   <link rel="apple-touch-icon" href="apple-touch-icon.png">
   <link rel="stylesheet" href="styles.css?v=18">
-  <link rel="stylesheet" href="admin.css?v=2">
+  <link rel="stylesheet" href="admin.css?v=3">
   <script>
     (function () {
       var root = document.documentElement;
@@ -27,7 +27,7 @@
       }
     })();
   </script>
-  <script src="admin.js?v=2" defer></script>
+  <script src="admin.js?v=3" defer></script>
 </head>
 <body class="admin" data-state="loading">
 
@@ -41,6 +41,7 @@
       <nav class="admin__nav">
         <a href="/admin/monitor" class="btn btn-ghost">Monitor</a>
         <a href="/assets" class="btn btn-ghost">Brand assets</a>
+        <button type="button" class="btn btn-ghost" data-passkeys-open hidden>Passkeys</button>
         <button type="button" class="btn btn-ghost" data-logout>Sign out</button>
       </nav>
     </div>
@@ -53,8 +54,15 @@
       <h1>Sign in</h1>
 
       <div data-step="send">
+        <div class="admin-login__passkey" data-passkey-signin hidden>
+          <button type="button" class="btn btn-primary btn-split" data-passkey-button>
+            <span>Sign in with a passkey</span>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
+          </button>
+          <p class="admin-login__or">or</p>
+        </div>
         <p class="admin-login__text">We'll email a 6-digit code to <strong>joe@devotion.software</strong>.</p>
-        <button type="button" class="btn btn-primary btn-split" data-send-code>
+        <button type="button" class="btn btn-primary btn-split" data-send-code data-email-button>
           <span>Email me a code</span>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg>
         </button>
@@ -77,6 +85,13 @@
     </section>
 
     <section data-view="inbox" hidden>
+      <aside class="admin-nudge glass" data-passkey-nudge hidden>
+        <p>Sign in quicker next time: add a passkey on this device. The emailed code still works too.</p>
+        <div class="admin-nudge__actions">
+          <button type="button" class="btn btn-primary" data-passkey-add>Add a passkey</button>
+          <button type="button" class="btn btn-ghost" data-nudge-dismiss>Not now</button>
+        </div>
+      </aside>
       <div class="projects__bar glass glass-strong">
         <h2>Messages <span class="projects__count" data-count></span></h2>
         <button type="button" class="btn btn-ghost" data-refresh>Refresh</button>
@@ -86,6 +101,19 @@
     </section>
 
   </main>
+
+  <dialog class="admin-dialog" data-passkeys-dialog aria-labelledby="passkeys-title">
+    <header class="admin-dialog__head">
+      <h2 id="passkeys-title">Passkeys</h2>
+      <button type="button" class="btn btn-ghost" data-passkeys-close>Close</button>
+    </header>
+    <div class="admin-dialog__body">
+      <p class="admin-dialog__text">A passkey signs you in with Face ID, Touch ID or your device's PIN, instead of waiting for an email. The emailed code always still works.</p>
+      <ul class="admin-passkeys" data-passkeys-list aria-live="polite"></ul>
+      <p class="contact-form__error" role="alert" data-passkeys-error hidden></p>
+      <div><button type="button" class="btn btn-primary" data-passkey-add>Add a passkey on this device</button></div>
+    </div>
+  </dialog>
 
   <template id="message-template">
     <article class="admin-msg glass">

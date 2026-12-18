@@ -49,6 +49,12 @@ export async function verifyCode(code: string): Promise<string | null> {
   }
 
   await db.update(adminCodes).set({ usedAt: now }).where(eq(adminCodes.id, row.id));
+  return createSession();
+}
+
+/** Starts a 30-day session (after a code or a passkey) and returns its token for the cookie. */
+export async function createSession(): Promise<string> {
+  const now = new Date();
   const token = Buffer.from(crypto.getRandomValues(new Uint8Array(32))).toString('base64url');
   await db.insert(adminSessions).values({ tokenHash: sha256(token), expiresAt: new Date(now.getTime() + SESSION_TTL_MS) });
   await db.delete(adminSessions).where(lt(adminSessions.expiresAt, now));

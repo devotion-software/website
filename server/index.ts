@@ -1,5 +1,7 @@
-import { desc, eq } from 'drizzle-orm';
+import { desc, eq, sql } from 'drizzle-orm';
 import { resolve, sep } from 'node:path';
+import { createMonitor } from '@devotion/monitor';
+import pkg from '../package.json' with { type: 'json' };
 import { db } from './db.ts';
 import { submissions } from './schema.ts';
 import { sendSubmissionEmail } from './email.ts';
@@ -10,6 +12,7 @@ import { startMonitor } from './monitor/scheduler.ts';
 import {
   SESSION_COOKIE,
   clearedCookie,
+  createSession,
   endSession,
   isValidSession,
   issueCode,
@@ -17,6 +20,7 @@ import {
   sessionCookie,
   verifyCode
 } from './auth.ts';
+import * as passkeys from './passkeys.ts';
 
 const PUBLIC_DIR = resolve(import.meta.dir, '../public');
 // Pages that need an admin session (not in public/, so never served as static files).
@@ -27,6 +31,14 @@ const contactLimit = rateLimiter(5, 10 * 60 * 1000); // 5 messages per IP per 10
 const codeLimit = rateLimiter(3, 10 * 60 * 1000); // 3 code emails per IP per 10 min
 const codeGlobalLimit = rateLimiter(10, 60 * 60 * 1000); // and 10 per hour overall
 const verifyLimit = rateLimiter(20, 10 * 60 * 1000);
+const passkeyLimit = rateLimiter(30, 10 * 60 * 1000); // passkey sign-in starts per IP
+
+// GET /health, read by the admin monitor. Details need MONITOR_TOKEN; anyone else gets { ok, status }.
+const health = createMonitor({
+  app: 'website',
+  version: pkg.version,
+  checks: { db: () => db.execute(sql`select 1`) }
+});
 
 const SECURITY_HEADERS = {
   'x-content-type-options': 'nosniff',
@@ -57,6 +69,12 @@ function getCookie(req: Request, name: string): string | undefined {
     const [k, ...v] = part.trim().split('=');
     if (k === name) return v.join('=');
   }
+}
+
+/** The host the browser sees, for passkeys: `devotion.software`, or `localhost` in dev. */
+function siteOf(req: Request): passkeys.Site {
+  const host = req.headers.get('x-forwarded-host') || req.headers.get('host') || new URL(req.url).host;
+  return { rpID: host.replace(/:\d+$/, ''), origin: `${isHttps(req) ? 'https' : 'http'}://${host}` };
 }
 
 /** Rejects cross-site writes: the Origin must match the host we're served on. */
@@ -138,6 +156,22 @@ async function handleAdmin(req: Request, path: string, ip: string): Promise<Resp
     return json({ ok: true }, 200, { 'set-cookie': sessionCookie(newToken, secure) });
   }
 
+  // Passkey sign-in. Whether any exist only decides if the page offers the button.
+  if (path === '/api/admin/passkey' && req.method === 'GET') return json({ available: await passkeys.hasPasskeys() });
+
+  if (path === '/api/admin/passkey/options' && req.method === 'POST') {
+    if (!passkeyLimit(ip)) return json({ error: 'Too many attempts. Try again later.' }, 429);
+    return json({ options: await passkeys.authenticationOptions(siteOf(req)) });
+  }
+
+  if (path === '/api/admin/passkey/verify' && req.method === 'POST') {
+    if (!verifyLimit(ip)) return json({ error: 'Too many attempts. Try again later.' }, 429);
+    const body = await readJson(req);
+    const ok = !!body?.response && (await passkeys.authenticate(siteOf(req), body.response as never));
+    if (!ok) return json({ error: "That passkey didn't work. Try again, or email yourself a code." }, 401);
+    return json({ ok: true }, 200, { 'set-cookie': sessionCookie(await createSession(), secure) });
+  }
+
   if (path === '/api/admin/logout' && req.method === 'POST') {
     await endSession(token);
     return json({ ok: true }, 200, { 'set-cookie': clearedCookie(secure) });
@@ -159,6 +193,26 @@ async function handleAdmin(req: Request, path: string, ip: string): Promise<Resp
       .from(submissions)
       .orderBy(desc(submissions.createdAt), desc(submissions.id));
     return json({ submissions: rows });
+  }
+
+  // Managing passkeys, once signed in.
+  if (path === '/api/admin/passkeys' && req.method === 'GET') return json({ passkeys: await passkeys.listPasskeys() });
+
+  if (path === '/api/admin/passkeys/options' && req.method === 'POST') {
+    return json({ options: await passkeys.registrationOptions(siteOf(req)) });
+  }
+
+  if (path === '/api/admin/passkeys' && req.method === 'POST') {
+    const body = await readJson(req);
+    const ok = !!body?.response && (await passkeys.register(siteOf(req), body.response as never, str(body.name)));
+    if (!ok) return json({ error: "The passkey couldn't be saved. Please try again." }, 400);
+    return json({ passkeys: await passkeys.listPasskeys() });
+  }
+
+  const passkeyId = path.match(/^\/api\/admin\/passkeys\/(\d+)$/);
+  if (passkeyId && req.method === 'DELETE') {
+    await passkeys.deletePasskey(Number(passkeyId[1]));
+    return json({ passkeys: await passkeys.listPasskeys() });
   }
 
   if (path === '/api/admin/monitor' || path.startsWith('/api/admin/monitor/')) return handleMonitor(req, path, () => readJson(req), json);
@@ -249,6 +303,7 @@ const server = Bun.serve({
   async fetch(req, server) {
     const { pathname } = new URL(req.url);
     try {
+      if (pathname === '/health' && (req.method === 'GET' || req.method === 'HEAD')) return await health.handler(req);
       if (pathname.startsWith('/api/')) {
         if (req.method !== 'GET' && !sameOrigin(req)) return json({ error: 'Forbidden.' }, 403);
         const ip = clientIp(req, server);

@@ -36,6 +36,22 @@ export const adminSessions = mysqlTable('admin_sessions', {
   createdAt: datetime('created_at').notNull().default(now)
 });
 
+/** Passkeys that can sign in to the admin, as well as the emailed code. */
+export const adminPasskeys = mysqlTable('admin_passkeys', {
+  id: bigint('id', { mode: 'number', unsigned: true }).autoincrement().primaryKey(),
+  /** The credential ID, base64url. */
+  credentialId: varchar('credential_id', { length: 512 }).notNull().unique(),
+  /** The COSE public key, base64url. */
+  publicKey: text('public_key').notNull(),
+  counter: bigint('counter', { mode: 'number', unsigned: true }).notNull().default(0),
+  /** e.g. `internal,hybrid`. */
+  transports: varchar('transports', { length: 200 }),
+  /** Shown in the list, e.g. "Mac · Safari". */
+  name: varchar('name', { length: 100 }).notNull(),
+  lastUsedAt: datetime('last_used_at'),
+  createdAt: datetime('created_at').notNull().default(now)
+});
+
 /* ---------- Monitor (/admin/monitor) ---------- */
 
 /** A JSON value stored as LONGTEXT. MariaDB's JSON type is LONGTEXT anyway, and this way it's parsed the same on MySQL. */

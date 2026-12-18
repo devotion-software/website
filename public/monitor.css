@@ -16,11 +16,13 @@
 }
 
 .monitor {
-  max-width: var(--maxw);
-  margin: 0 auto;
+  /* Full width: more project cards fit side by side on a big screen. */
   padding: clamp(32px, 6vh, 72px) var(--edge) var(--section-gap);
   display: grid; gap: var(--space-4);
 }
+
+/* The header bar spans the page too, lined up with the content. */
+.monitor-page .site-header__bar { max-width: none; }
 
 /* Intro */
 .monitor-intro { display: grid; gap: var(--space-6); padding: clamp(24px, 4vw, 44px); }

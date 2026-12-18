@@ -47,6 +47,11 @@ messages and serves an admin inbox.
     `.env.example`. "Send a test alert" checks email and push. The checks assume one
     instance of the site; set `MONITOR_ENABLED=false` on any extra instance.
 
+- **Health**: `GET /health`, served by
+  [@devotion/monitor](https://github.com/devotion-software/monitor) with a database
+  check. Anyone gets `{ ok, status }` (HTTP 503 if the database is down); a request
+  with `Authorization: Bearer $MONITOR_TOKEN` also gets the version, commit and checks.
+
 - **Brand assets**: `/assets`, admin only (signed-out visitors are sent to sign in
   and back). Guidelines, colours, typography and every icon, with downloads as SVG,
   PNG (16 to 1024 px), ICO, ICNS, and a ZIP per project or of everything. PNGs, ICOs,
@@ -80,9 +85,14 @@ After changing `server/schema.ts`, run `bun run db:generate` to create a migrati
    - `ADMIN_EMAIL=joe@devotion.software`
    - `RESEND_API_KEY`: from Resend, with `devotion.software` verified as a sending domain
    - `EMAIL_FROM`, e.g. `Devotion Software <hello@devotion.software>`
+   - `MONITOR_TOKEN` (`openssl rand -hex 32`): unlocks the details on `/health`.
+     Save the same token on the website's project in the monitor, with its health
+     URL set to `https://devotion.software/health`.
    - For the monitor (optional): `SITE_URL`, `GITHUB_TOKEN`, `SENTRY_AUTH_TOKEN`,
      `SENTRY_ORG`, `SENTRY_URL`, `COOLIFY_URL`, `COOLIFY_TOKEN`, `NTFY_URL`, `NTFY_TOKEN`
-4. Deploy. Migrations run before the server starts.
+4. Set the app's health check path to `/health`, and turn on **Include Source
+   Commit in Build** so `SOURCE_COMMIT` reaches the container and `/health` shows it.
+5. Deploy. Migrations run before the server starts.
 
 ## Caching
 
